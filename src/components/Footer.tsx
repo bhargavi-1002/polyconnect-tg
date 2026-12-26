@@ -1,29 +1,24 @@
 import Link from 'next/link';
-import { OFFICIAL_SBTET_URLS } from '@/lib/sbtet-services';
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-800 py-6 px-4 sm:px-6 text-xs text-slate-500 bg-white/60 dark:bg-slate-950/60">
+    <footer className="border-t border-[#E7EAF0] bg-white py-6 px-4 sm:px-6 text-xs text-[#697386]">
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p className="text-center sm:text-left">
-          SBTET Connect is an independent companion linking to official SBTET Telangana portals.
-        </p>
-        <div className="flex items-center gap-4 shrink-0">
-          <a
-            href={OFFICIAL_SBTET_URLS.home}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-blue-600 transition-colors"
-          >
-            Official SBTET
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
+          <Link href="/#about" className="hover:text-[#172033] transition-colors">
+            About
+          </Link>
+          <Link href="/privacy" className="hover:text-[#172033] transition-colors">
+            Privacy Policy
+          </Link>
+          <a href="mailto:support@sbtetconnect.local" className="hover:text-[#172033] transition-colors">
+            Contact
           </a>
-          <Link href="/privacy" className="hover:text-blue-600 transition-colors">
-            Privacy
-          </Link>
-          <Link href="/terms" className="hover:text-blue-600 transition-colors">
-            Terms
-          </Link>
         </div>
+        <p className="text-center sm:text-right">
+          Independent companion — not an official SBTET Telangana portal. &copy;{' '}
+          {new Date().getFullYear()} SBTET Connect.
+        </p>
       </div>
     </footer>
   );

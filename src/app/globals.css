@@ -2,21 +2,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-}
-
-.dark {
-  --background: #020617;
-  --foreground: #f8fafc;
+  --bg-page: #F7F8FC;
+  --bg-surface: #FFFFFF;
+  --text-primary: #172033;
+  --text-secondary: #697386;
+  --brand-primary: #2457D6;
+  --status-success: #16A37B;
+  --border-subtle: #E7EAF0;
 }
 
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 

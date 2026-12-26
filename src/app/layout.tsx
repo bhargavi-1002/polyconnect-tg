@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import { ThemeProvider } from '@/components/theme-provider';
-import { ToastProvider } from '@/components/ToastProvider';
-import { SavedServicesProvider } from '@/components/SavedServicesProvider';
 import './globals.css';
 
 const inter = Inter({
@@ -18,9 +15,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'SBTET Connect — Simple Telangana Diploma Companion',
+  title: 'SBTET Connect — Your Diploma Journey, Simplified.',
   description:
-    'Find official SBTET Telangana Results, Attendance, Timetable, Syllabus, Hall Tickets, and Certificates in seconds.',
+    'Everything you need to stay updated with your Telangana diploma results and attendance, in one simple place.',
 };
 
 export default function RootLayout({
@@ -29,14 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-[#f8fafc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <ToastProvider>
-            <SavedServicesProvider>{children}</SavedServicesProvider>
-          </ToastProvider>
-        </ThemeProvider>
-      </body>
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#F7F8FC] text-[#172033]">{children}</body>
     </html>
   );
 }
