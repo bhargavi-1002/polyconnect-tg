@@ -1,16 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
+import { ToastProvider } from '@/components/ToastProvider';
+import { SavedServicesProvider } from '@/components/SavedServicesProvider';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const inter = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+  display: 'swap',
 });
 
 export const viewport: Viewport = {
@@ -20,9 +18,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'SBTET Connect — Telangana Diploma Student Companion',
+  title: 'SBTET Connect — Simple Telangana Diploma Companion',
   description:
-    'Quickly access official SBTET Telangana Results, Attendance, Timetable, Syllabus, Hall Tickets, and Certificates in one click.',
+    'Find official SBTET Telangana Results, Attendance, Timetable, Syllabus, Hall Tickets, and Certificates in seconds.',
 };
 
 export default function RootLayout({
@@ -31,19 +29,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#f8fafc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+          <ToastProvider>
+            <SavedServicesProvider>{children}</SavedServicesProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>
