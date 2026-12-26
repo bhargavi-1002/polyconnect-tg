@@ -131,7 +131,7 @@ export default function DocumentsPage() {
               >
                 <option value="marksheet">SBTET Marksheet</option>
                 <option value="hall_ticket">Hall Ticket</option>
-                <option value="polycet">POLYCET Rank / Allotment</option>
+                <option value="certificate">Certificate / Fee Receipt</option>
                 <option value="academic">Other Document</option>
               </select>
               <input

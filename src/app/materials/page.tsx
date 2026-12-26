@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, ExternalLink } from 'lucide-react';
+import { BookOpen, ExternalLink, Search } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { createClient } from '@/lib/supabase/client';
 
@@ -25,6 +25,7 @@ export default function MaterialsPage() {
   const [branch, setBranch] = useState('All');
   const [regulation, setRegulation] = useState('All');
   const [semester, setSemester] = useState('All');
+  const [subjectQuery, setSubjectQuery] = useState('');
 
   useEffect(() => {
     const supabase = createClient();
@@ -43,9 +44,15 @@ export default function MaterialsPage() {
       if (branch !== 'All' && m.branch_code !== branch) return false;
       if (regulation !== 'All' && m.regulation !== regulation) return false;
       if (semester !== 'All' && String(m.semester) !== semester) return false;
+      if (subjectQuery.trim()) {
+        const q = subjectQuery.toLowerCase();
+        return (
+          m.subject_name.toLowerCase().includes(q) || m.title.toLowerCase().includes(q)
+        );
+      }
       return true;
     });
-  }, [materials, branch, regulation, semester]);
+  }, [materials, branch, regulation, semester, subjectQuery]);
 
   return (
     <AppShell>
@@ -53,14 +60,15 @@ export default function MaterialsPage() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <BookOpen className="h-6 w-6 text-indigo-600" />
-            Diploma Study Materials &amp; Syllabus
+            Study Materials
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Filter by Polytechnic branch, semester, and SBTET regulation without login.
+            Filter syllabus, question papers, and notes by branch, semester, subject, and
+            regulation.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
@@ -69,17 +77,6 @@ export default function MaterialsPage() {
             {BRANCHES.map((b) => (
               <option key={b} value={b}>
                 Branch: {b}
-              </option>
-            ))}
-          </select>
-          <select
-            value={regulation}
-            onChange={(e) => setRegulation(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-          >
-            {REGULATIONS.map((r) => (
-              <option key={r} value={r}>
-                Regulation: {r}
               </option>
             ))}
           </select>
@@ -95,12 +92,33 @@ export default function MaterialsPage() {
               </option>
             ))}
           </select>
+          <select
+            value={regulation}
+            onChange={(e) => setRegulation(e.target.value)}
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+          >
+            {REGULATIONS.map((r) => (
+              <option key={r} value={r}>
+                Regulation: {r}
+              </option>
+            ))}
+          </select>
+          <div className="relative">
+            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={subjectQuery}
+              onChange={(e) => setSubjectQuery(e.target.value)}
+              placeholder="Filter by subject..."
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-sm"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.length === 0 ? (
             <div className="md:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500">
-              No materials match the selected filters.
+              No study materials match your current filters.
             </div>
           ) : (
             filtered.map((m) => (
@@ -120,14 +138,16 @@ export default function MaterialsPage() {
                   <h2 className="text-sm font-bold">{m.title}</h2>
                   <p className="text-xs text-slate-500 mt-1">{m.description}</p>
                 </div>
-                <a
-                  href={m.resource_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
-                >
-                  Open Resource <ExternalLink className="h-3 w-3" />
-                </a>
+                {m.resource_url && (
+                  <a
+                    href={m.resource_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                  >
+                    Open Official Resource <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
               </div>
             ))
           )}

@@ -20,9 +20,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'POLYCONNECT TG — Everything About Your Polytechnic Life',
+  title: 'POLYCONNECT TG — Telangana Polytechnic Academic Companion',
   description:
-    'Telangana POLYCET & SBTET Polytechnic Student Hub. Check SBTET results, track attendance, explore POLYCET counselling, notifications, and study materials without forced login.',
+    'Access SBTET semester results, attendance, backlogs, notifications, timetables, hall tickets, and study materials for Telangana Polytechnic students.',
 };
 
 export default function RootLayout({

@@ -19,6 +19,7 @@ function SearchContent() {
     supabase
       .from('notifications')
       .select('id, title, source_name')
+      .neq('category', 'POLYCET Counselling')
       .ilike('title', `%${query}%`)
       .limit(10)
       .then(({ data }) => setNotifs(data || []));
@@ -46,22 +47,30 @@ function SearchContent() {
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <h2 className="text-sm font-semibold mb-3">Notifications ({notifs.length})</h2>
-          {notifs.map((n) => (
-            <div key={n.id} className="py-2 border-b last:border-0 border-slate-100 dark:border-slate-800 text-xs flex justify-between">
-              <span>{n.title} — {n.source_name}</span>
-              <Link href="/notifications" className="text-indigo-600 hover:underline">Open</Link>
-            </div>
-          ))}
+          {notifs.length === 0 ? (
+            <p className="text-xs text-slate-500">No matching notifications.</p>
+          ) : (
+            notifs.map((n) => (
+              <div key={n.id} className="py-2 border-b last:border-0 border-slate-100 dark:border-slate-800 text-xs flex justify-between">
+                <span>{n.title} — {n.source_name}</span>
+                <Link href="/notifications" className="text-indigo-600 hover:underline">Open</Link>
+              </div>
+            ))
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <h2 className="text-sm font-semibold mb-3">Study Materials ({materials.length})</h2>
-          {materials.map((m) => (
-            <div key={m.id} className="py-2 border-b last:border-0 border-slate-100 dark:border-slate-800 text-xs flex justify-between">
-              <span>{m.title} ({m.branch_code})</span>
-              <Link href="/materials" className="text-indigo-600 hover:underline">Open</Link>
-            </div>
-          ))}
+          {materials.length === 0 ? (
+            <p className="text-xs text-slate-500">No matching study materials.</p>
+          ) : (
+            materials.map((m) => (
+              <div key={m.id} className="py-2 border-b last:border-0 border-slate-100 dark:border-slate-800 text-xs flex justify-between">
+                <span>{m.title} ({m.branch_code})</span>
+                <Link href="/materials" className="text-indigo-600 hover:underline">Open</Link>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </AppShell>

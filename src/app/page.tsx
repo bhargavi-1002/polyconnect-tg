@@ -1,254 +1,387 @@
+'use client';
+
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import {
-  Cpu,
   Award,
   CheckSquare,
-  Compass,
   Bell,
   BookOpen,
   AlertCircle,
+  FileSpreadsheet,
+  Clock,
+  CalendarDays,
+  FolderLock,
+  Settings,
   ArrowRight,
+  ExternalLink,
   ShieldCheck,
   Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { AppShell } from '@/components/app-shell';
+import { DataSourceBadge } from '@/components/data-source-badge';
+import { createClient } from '@/lib/supabase/client';
+import {
+  DEFAULT_PREFS,
+  localStore,
+  type DataSourceType,
+  type LocalAttendanceItem,
+  type LocalSbtetResult,
+  type LocalStudentPrefs,
+} from '@/lib/local-store';
+import { calculateAttendanceMetrics } from '@/lib/calculations/attendance';
+import { formatDate } from '@/lib/utils';
 
-const SERVICES = [
+interface PublicNotif {
+  id: string;
+  title: string;
+  category: string;
+  source_name: string;
+  source_url: string;
+  published_at: string;
+  data_source: DataSourceType;
+}
+
+interface PublicExam {
+  id: string;
+  title: string;
+  subject_name: string;
+  exam_date: string;
+  exam_time: string;
+  data_source: DataSourceType;
+}
+
+const PRIMARY_SERVICES = [
   {
     href: '/results',
     icon: Award,
-    title: 'SBTET Semester Results',
-    desc: 'Direct PIN validation, C-21/C-24 SGPA & percentage calculator, and unofficial PDF summary—no login needed.',
+    title: 'Examination Results',
+    desc: 'Check SBTET results, SGPA, percentage, and backlogs.',
   },
   {
     href: '/attendance',
     icon: CheckSquare,
-    title: 'Attendance & Condonation Predictor',
-    desc: 'Track subject attendance against SBTET 75% / 65% rules and calculate exact classes needed.',
-  },
-  {
-    href: '/polycet',
-    icon: Compass,
-    title: 'TG POLYCET Counselling',
-    desc: 'Application, hall ticket, rank card, certificate verification, web options & seat allotment links.',
+    title: 'Attendance',
+    desc: 'Track subject attendance and calculate shortage targets.',
   },
   {
     href: '/notifications',
     icon: Bell,
-    title: 'SBTET Notification Center',
-    desc: 'Exam fee deadlines, revaluation circulars, supplementary alerts, and ePASS scholarships.',
+    title: 'Notifications',
+    desc: 'Latest SBTET circulars, fee dates, and exam notices.',
   },
   {
     href: '/materials',
     icon: BookOpen,
-    title: 'Branch-wise Study Materials',
-    desc: 'Syllabus, previous question papers, and notes organized by CSE, ECE, EEE, ME, CE, and AI & ML.',
-  },
-  {
-    href: '/backlogs',
-    icon: AlertCircle,
-    title: 'Backlog Tracker',
-    desc: 'Monitor pending subjects across semesters and plan supplementary exam attempts.',
+    title: 'Study Materials',
+    desc: 'Syllabus, notes, and question papers by branch & semester.',
   },
 ];
 
-const FAQS = [
-  {
-    q: 'Do I have to create an account to use POLYCONNECT TG?',
-    a: 'No! POLYCONNECT TG is built with a No-Login-First architecture. You can check notifications, use the SBTET result analyzer, calculate attendance, and browse study materials immediately.',
-  },
-  {
-    q: 'Is my Polytechnic PIN stored in URLs or shared?',
-    a: 'Never. PINs are validated locally and never placed in URLs, analytics, or logs. You can clear all locally stored data with one click in Settings.',
-  },
-  {
-    q: 'Is POLYCONNECT TG an official SBTET Telangana website?',
-    a: 'No. We are an independent student academic companion that links directly to official SBTET and TG POLYCET portals and clearly labels Official vs. Student-Provided data.',
-  },
+const MORE_SERVICES = [
+  { href: '/backlogs', label: 'Backlog Tracker', icon: AlertCircle },
+  { href: '/examinations', label: 'Hall Tickets', icon: FileSpreadsheet },
+  { href: '/timetable', label: 'Exam Timetable', icon: Clock },
+  { href: '/calendar', label: 'Academic Calendar', icon: CalendarDays },
+  { href: '/documents', label: 'Document Locker', icon: FolderLock },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function LandingPage() {
+export default function HomePage() {
+  const [prefs, setPrefs] = useState<LocalStudentPrefs>(DEFAULT_PREFS);
+  const [attendance, setAttendance] = useState<LocalAttendanceItem[]>([]);
+  const [results, setResults] = useState<LocalSbtetResult[]>([]);
+  const [notifications, setNotifications] = useState<PublicNotif[]>([]);
+  const [exams, setExams] = useState<PublicExam[]>([]);
+  const [loadingPublic, setLoadingPublic] = useState(true);
+
+  useEffect(() => {
+    setPrefs(localStore.getPrefs());
+    setAttendance(localStore.getAttendance());
+    setResults(localStore.getResults());
+
+    const supabase = createClient();
+    Promise.all([
+      supabase
+        .from('notifications')
+        .select('id, title, category, source_name, source_url, published_at, data_source')
+        .neq('category', 'POLYCET Counselling')
+        .order('published_at', { ascending: false })
+        .limit(4),
+      supabase
+        .from('examinations')
+        .select('id, title, subject_name, exam_date, exam_time, data_source')
+        .gte('exam_date', new Date().toISOString().slice(0, 10))
+        .order('exam_date', { ascending: true })
+        .limit(3),
+    ]).then(([notifRes, examRes]) => {
+      setNotifications((notifRes.data as PublicNotif[]) || []);
+      setExams((examRes.data as PublicExam[]) || []);
+      setLoadingPublic(false);
+    });
+  }, []);
+
+  const totalConducted = attendance.reduce((s, a) => s + a.conducted, 0);
+  const totalAttended = attendance.reduce((s, a) => s + a.attended, 0);
+  const attMetrics = calculateAttendanceMetrics(
+    totalConducted,
+    totalAttended,
+    prefs.targetAttendancePct || 75
+  );
+
+  const sortedResults = [...results].sort((a, b) => a.semester - b.semester);
+  const latestResult = sortedResults.length > 0 ? sortedResults[sortedResults.length - 1] : null;
+  const totalBacklogs = results.reduce((s, r) => s + r.backlogCount, 0);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#070b14]">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/85 dark:bg-slate-950/85 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-sm">
-              <Cpu className="h-5 w-5" />
+    <AppShell>
+      <div className="space-y-7">
+        {/* Welcome Header */}
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/60 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                <Sparkles className="h-3 w-3" />
+                No Login Required • Telangana Polytechnic Companion
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white pt-1">
+                {prefs.studentName
+                  ? `Welcome back, ${prefs.studentName}`
+                  : 'Welcome to POLYCONNECT TG'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                {prefs.collegeName
+                  ? `${prefs.collegeName} • ${prefs.branchCode} • Semester ${prefs.semester} (${prefs.regulation})`
+                  : 'Access SBTET results, attendance, notifications, and study materials in seconds.'}
+              </p>
             </div>
-            <div>
-              <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white block leading-none">
-                POLYCONNECT TG
-              </span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                Everything About Your Polytechnic Life
-              </span>
-            </div>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-            <Link href="/results" className="hover:text-indigo-600">Results</Link>
-            <Link href="/attendance" className="hover:text-indigo-600">Attendance</Link>
-            <Link href="/polycet" className="hover:text-indigo-600">TG POLYCET</Link>
-            <Link href="/materials" className="hover:text-indigo-600">Materials</Link>
-            <Link href="/notifications" className="hover:text-indigo-600">Circulars</Link>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle />
             <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:opacity-95 rounded-xl shadow-sm"
+              href="/settings"
+              className="self-start sm:self-auto rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
-              Get Started
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <section className="relative pt-16 pb-20 sm:pt-24 sm:pb-24">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-100/80 via-slate-50 to-slate-50 dark:from-indigo-950/40 dark:via-[#070b14] dark:to-[#070b14]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/50 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-6">
-            <Sparkles className="h-3.5 w-3.5" />
-            No-Login-First • Built for SBTET Telangana &amp; TG POLYCET Students
-          </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1] max-w-4xl mx-auto">
-            Your Entire Polytechnic Journey,{' '}
-            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              One Platform.
-            </span>
-          </h1>
-          <p className="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-            Check your results, track attendance, access examination updates and stay connected
-            with everything happening in your academic life.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/25"
-            >
-              Get Started — No Login Required
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/polycet"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              TG POLYCET Admissions
+              {prefs.collegeName ? 'Edit Device Profile' : 'Set Branch & College'}
             </Link>
           </div>
 
-          {/* Dashboard Preview */}
-          <div className="mt-14 max-w-5xl mx-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-2xl p-5 text-left">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
-              <span className="text-xs font-semibold text-slate-500">
-                POLYCONNECT TG — Student Dashboard Preview
-              </span>
-              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">
-                Instant Local + Optional Cloud Sync
-              </span>
+          {/* Real Student Summary (Only displays entered/saved data, otherwise clean empty state) */}
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 px-4 py-3 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-medium text-slate-500">Your Attendance</p>
+              {totalConducted > 0 ? (
+                <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+                  {attMetrics.percentage}%{' '}
+                  <span className="text-xs font-normal text-slate-500">
+                    ({attMetrics.attended}/{attMetrics.conducted})
+                  </span>
+                </p>
+              ) : (
+                <Link href="/attendance" className="mt-0.5 inline-block text-xs font-medium text-indigo-600 hover:underline">
+                  No attendance added yet →
+                </Link>
+              )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/60">
-                <p className="text-xs text-slate-500">SBTET Attendance</p>
-                <p className="mt-1 text-2xl font-bold text-emerald-600">82.5%</p>
-                <p className="text-xs text-slate-500 mt-1">Safe (&ge; 75% norm)</p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/60">
-                <p className="text-xs text-slate-500">C-21 Sem 4 SGPA</p>
-                <p className="mt-1 text-2xl font-bold text-indigo-600">8.65</p>
-                <p className="text-xs text-slate-500 mt-1">81.2% • 0 Backlogs</p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/60">
-                <p className="text-xs text-slate-500">POLYCET Counselling</p>
-                <p className="mt-1 text-lg font-bold text-blue-600">5 Stages</p>
-                <p className="text-xs text-slate-500 mt-1">Official portal links</p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/60">
-                <p className="text-xs text-slate-500">Study Materials</p>
-                <p className="mt-1 text-lg font-bold text-violet-600">8 Branches</p>
-                <p className="text-xs text-slate-500 mt-1">CSE, ECE, EEE, ME, CE, AI&amp;ML</p>
-              </div>
+
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 px-4 py-3 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-medium text-slate-500">Latest Saved Result</p>
+              {latestResult ? (
+                <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+                  {latestResult.percentage}%{' '}
+                  <span className="text-xs font-normal text-slate-500">
+                    (Sem {latestResult.semester} • {latestResult.regulation})
+                  </span>
+                </p>
+              ) : (
+                <Link href="/results" className="mt-0.5 inline-block text-xs font-medium text-indigo-600 hover:underline">
+                  Check or enter SBTET result →
+                </Link>
+              )}
+            </div>
+
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 px-4 py-3 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-medium text-slate-500">Pending Backlogs</p>
+              {results.length > 0 ? (
+                <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
+                  {totalBacklogs}
+                </p>
+              ) : (
+                <Link href="/backlogs" className="mt-0.5 inline-block text-xs font-medium text-indigo-600 hover:underline">
+                  No results saved yet →
+                </Link>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Services */}
-      <section className="py-16 bg-white dark:bg-slate-950/60 border-y border-slate-200/70 dark:border-slate-800/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl sm:text-3xl font-bold text-center mb-10">
-            Academic Services — Instant Access Without Login
+        {/* 4 Primary Academic Service Cards */}
+        <section>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+            Primary Academic Services
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {SERVICES.map((s) => {
-              const Icon = s.icon;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {PRIMARY_SERVICES.map((card) => {
+              const Icon = card.icon;
               return (
                 <Link
-                  key={s.href}
-                  href={s.href}
-                  className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-6 hover:border-indigo-400 transition-all"
+                  key={card.href}
+                  href={card.href}
+                  className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 hover:border-indigo-400 dark:hover:border-indigo-600 transition-all shadow-2xs"
                 >
-                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center mb-4">
-                    <Icon className="h-5 w-5" />
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="h-10 w-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                   </div>
-                  <h3 className="text-base font-bold group-hover:text-indigo-600">{s.title}</h3>
-                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {s.desc}
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {card.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {card.desc}
                   </p>
                 </Link>
               );
             })}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Trust & FAQ */}
-      <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="rounded-3xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 p-6 sm:p-8">
-          <h2 className="text-xl font-bold flex items-center gap-2 mb-3">
-            <ShieldCheck className="h-5 w-5 text-indigo-600" />
-            Trust, Transparency &amp; Privacy
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            {[
-              'Officially Verified — From authorized SBTET / college integrations',
-              'Student Provided — Saved locally on your device or your private account',
-              'Public Information — Official SBTET & TG POLYCET circulars with source links',
-            ].map((t) => (
-              <div key={t} className="flex items-start gap-2 rounded-xl bg-white dark:bg-slate-900 p-3 border border-slate-200 dark:border-slate-800">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span>{t}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <h2 className="text-2xl font-bold text-center mb-6">Frequently Asked Questions</h2>
-          {FAQS.map((f) => (
-            <div key={f.q} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <h3 className="text-sm font-bold">{f.q}</h3>
-              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">{f.a}</p>
+        {/* Latest Verified Notifications & Upcoming Exams */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <section className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Latest SBTET Notifications
+              </h2>
+              <Link href="/notifications" className="text-xs font-semibold text-indigo-600 hover:underline">
+                View all →
+              </Link>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 py-6 px-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>POLYCONNECT TG — Independent Academic Companion for Telangana Polytechnic Students</span>
+            {loadingPublic ? (
+              <p className="text-xs text-slate-500 py-4">Loading circulars...</p>
+            ) : notifications.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4">
+                No verified announcements available right now. Check the official SBTET portal.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-100 dark:border-slate-800 p-3.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                          {n.title}
+                        </span>
+                        <DataSourceBadge source={n.data_source} />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {n.category} • {n.source_name} • {formatDate(n.published_at)}
+                      </p>
+                    </div>
+                    <a
+                      href={n.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline shrink-0"
+                    >
+                      Source <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Upcoming Examinations
+                </h2>
+                <Link href="/examinations" className="text-xs font-semibold text-indigo-600 hover:underline">
+                  Details →
+                </Link>
+              </div>
+              {exams.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 p-4 text-xs text-slate-500 space-y-2">
+                  <p>No upcoming examination dates listed yet.</p>
+                  <Link href="/timetable" className="inline-block font-semibold text-indigo-600 hover:underline">
+                    Add your exam timetable →
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {exams.map((ex) => (
+                    <div
+                      key={ex.id}
+                      className="rounded-xl border border-slate-100 dark:border-slate-800 p-3 text-xs"
+                    >
+                      <p className="font-semibold text-slate-900 dark:text-white">{ex.title}</p>
+                      <p className="text-slate-500 mt-0.5">
+                        {formatDate(ex.exam_date)} • {ex.exam_time}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <a
+              href="https://www.sbtet.telangana.gov.in/index.html#!/index/StudentPortal"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-3 py-2.5 text-xs font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-950"
+            >
+              Official SBTET Student Portal <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </section>
+        </div>
+
+        {/* Compact More Academic Services */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              More Academic Services
+            </h2>
+            <Link href="/more" className="text-xs font-semibold text-indigo-600 hover:underline">
+              Open More →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {MORE_SERVICES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-3 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-colors"
+                >
+                  <Icon className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Independent Companion Footer Notice */}
+        <footer className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0" />
+            <span>
+              POLYCONNECT TG is an independent academic companion, not an official SBTET Telangana
+              or government portal.
+            </span>
+          </div>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-indigo-600">Privacy</Link>
             <Link href="/terms" className="hover:text-indigo-600">Terms</Link>
             <Link href="/settings" className="hover:text-indigo-600">Clear Local Data</Link>
           </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </AppShell>
   );
 }

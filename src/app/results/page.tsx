@@ -13,20 +13,20 @@ import {
 } from '@/lib/calculations/sbtet';
 import { localStore, type LocalSbtetResult } from '@/lib/local-store';
 
-export default function SbtetResultsPage() {
+export default function ResultsPage() {
   const [results, setResults] = useState<LocalSbtetResult[]>([]);
   const [pinInput, setPinInput] = useState('');
-  const [pinStatus, setPinStatus] = useState<string | null>(null);
+  const [pinMessage, setPinMessage] = useState<string | null>(null);
 
   const [regulation, setRegulation] = useState<'C-21' | 'C-24' | 'C-18' | 'OTHER'>('C-21');
   const [semester, setSemester] = useState(1);
   const [examSession, setExamSession] = useState('Regular');
   const [subjects, setSubjects] = useState<SbtetSubjectInput[]>([
     {
-      subjectCode: 'CS-105',
-      subjectName: 'Programming in C',
-      internalMarks: 18,
-      externalMarks: 56,
+      subjectCode: '',
+      subjectName: '',
+      internalMarks: 0,
+      externalMarks: 0,
       maxMarks: 100,
       credits: 4,
     },
@@ -41,13 +41,14 @@ export default function SbtetResultsPage() {
     [subjects, regulation]
   );
 
-  function handleCheckPin() {
+  function handleCheckPin(e: React.FormEvent) {
+    e.preventDefault();
     if (!pinInput.trim()) return;
     const valid = validateSbtetPin(pinInput);
-    setPinStatus(
+    setPinMessage(
       valid
-        ? 'Valid SBTET PIN format detected. Official SBTET portal requires CAPTCHA verification—use the official portal button below, then enter or import your marks here to compute SGPA and backlogs.'
-        : 'PIN format looks different from standard SBTET (e.g., 23001-CS-001). You can still verify on the official SBTET portal.'
+        ? 'PIN format is valid. SBTET Telangana requires CAPTCHA verification on their official portal. Open the SBTET portal to view your official marks, then enter or save them below for automatic GPA & backlog analysis.'
+        : 'PIN format does not match standard SBTET format (e.g., 23001-CS-001). You can still check directly on the official SBTET portal.'
     );
   }
 
@@ -71,7 +72,10 @@ export default function SbtetResultsPage() {
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const computed = computeSbtetResult(subjects, regulation);
+    const validSubjects = subjects.filter((s) => s.subjectName.trim() || s.subjectCode.trim());
+    if (validSubjects.length === 0) return;
+
+    const computed = computeSbtetResult(validSubjects, regulation);
     const entry: LocalSbtetResult = {
       id: crypto.randomUUID(),
       regulation,
@@ -100,7 +104,7 @@ export default function SbtetResultsPage() {
     localStore.setResults(next);
   }
 
-  function downloadPdf(res: LocalSbtetResult) {
+  function downloadUnofficialPdf(res: LocalSbtetResult) {
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.text('POLYCONNECT TG — SBTET Result Summary', 14, 18);
@@ -127,7 +131,7 @@ export default function SbtetResultsPage() {
     doc.setFontSize(9);
     res.subjects.forEach((s) => {
       doc.text(
-        `${s.subjectCode} | ${s.subjectName.slice(0, 28)} | ${s.internalMarks}+${s.externalMarks}=${s.totalMarks}/${s.maxMarks} | ${s.grade} | ${s.status}`,
+        `${s.subjectCode} | ${s.subjectName.slice(0, 28)} | ${s.totalMarks}/${s.maxMarks} | ${s.grade} | ${s.status}`,
         14,
         y
       );
@@ -142,63 +146,60 @@ export default function SbtetResultsPage() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Award className="h-6 w-6 text-indigo-600" />
-            SBTET Semester Results &amp; Analyzer
+            SBTET Examination Results
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            No login required. PINs are never exposed in URLs or logs.
+            Verify on the official SBTET portal or enter subject marks to calculate totals,
+            percentage, SGPA, and backlogs.
           </p>
         </div>
 
-        {/* Direct PIN Lookup Helper */}
-        <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+        {/* Step 1: Official SBTET Lookup */}
+        <form
+          onSubmit={handleCheckPin}
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
             <ShieldCheck className="h-4 w-4 text-indigo-600" />
-            Direct SBTET Result Portal &amp; PIN Check
+            Step 1 — Official SBTET Portal Lookup (PIN is never stored in URLs)
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Enter SBTET PIN (e.g., 23001-CS-001)"
-              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+              placeholder="Enter Student PIN (e.g., 23001-CS-001)"
+              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
             />
             <button
-              type="button"
-              onClick={handleCheckPin}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2"
+              type="submit"
+              className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5"
             >
-              Validate PIN
+              Verify PIN Format
             </button>
             <a
               href="https://www.sbtet.telangana.gov.in/index.html#!/index/StudentPortal"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-semibold"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
             >
-              Official SBTET Portal <ExternalLink className="h-3.5 w-3.5" />
+              Open Official SBTET Portal <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
-          {pinStatus && <p className="text-xs text-slate-700 dark:text-slate-300">{pinStatus}</p>}
-        </div>
+          {pinMessage && (
+            <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 rounded-xl p-3 border border-slate-100 dark:border-slate-800">
+              {pinMessage}
+            </p>
+          )}
+        </form>
 
-        {/* Trend Chart */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-          <h2 className="text-sm font-semibold mb-3">Semester Progress</h2>
-          <SbtetTrendChart
-            data={[...results]
-              .sort((a, b) => a.semester - b.semester)
-              .map((r) => ({ semester: `Sem ${r.semester}`, percentage: r.percentage }))}
-          />
-        </div>
-
-        {/* Calculator & Entry Form */}
+        {/* Step 2: Result Calculator & Entry */}
         <form
           onSubmit={handleSave}
           className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">SBTET Automatic Result Calculator</h2>
+            <h2 className="text-sm font-bold">Step 2 — Result Calculator &amp; Local Save</h2>
             <span className="text-[11px] text-slate-500">{preview.gradingNote}</span>
           </div>
 
@@ -208,9 +209,9 @@ export default function SbtetResultsPage() {
               onChange={(e) => setRegulation(e.target.value as 'C-21' | 'C-24' | 'C-18' | 'OTHER')}
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
             >
-              <option value="C-21">SBTET C-21 Regulation</option>
-              <option value="C-24">SBTET C-24 Regulation</option>
-              <option value="C-18">SBTET C-18 (Percentage)</option>
+              <option value="C-21">C-21 Regulation</option>
+              <option value="C-24">C-24 Regulation</option>
+              <option value="C-18">C-18 (Percentage)</option>
               <option value="OTHER">Other Regulation</option>
             </select>
             <input
@@ -226,18 +227,18 @@ export default function SbtetResultsPage() {
               type="text"
               value={examSession}
               onChange={(e) => setExamSession(e.target.value)}
-              placeholder="Session (Regular / Supply)"
+              placeholder="Session (Regular / Supplementary)"
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {subjects.map((sub, i) => (
               <div key={i} className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                 <input
                   type="text"
                   required
-                  placeholder="Code"
+                  placeholder="Code (CS-105)"
                   value={sub.subjectCode}
                   onChange={(e) => updateSubject(i, { subjectCode: e.target.value })}
                   className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs"
@@ -287,8 +288,8 @@ export default function SbtetResultsPage() {
             >
               <Plus className="h-4 w-4" /> Add Subject
             </button>
-            <div className="text-xs">
-              Preview: <strong>{preview.percentage}%</strong>
+            <div className="text-xs text-slate-600 dark:text-slate-300">
+              Calculated: <strong>{preview.totalMarks}/{preview.maxMarks}</strong> ({preview.percentage}%)
               {preview.sgpa !== null ? ` • SGPA ${preview.sgpa}` : ''} • Backlogs:{' '}
               <strong>{preview.backlogCount}</strong>
             </div>
@@ -296,49 +297,107 @@ export default function SbtetResultsPage() {
               type="submit"
               className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5"
             >
-              Save to Device
+              Save Result to Device
             </button>
           </div>
         </form>
 
-        {/* Saved Results */}
-        <div className="space-y-3">
-          {results.map((r) => (
-            <div
-              key={r.id}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm">
-                    Sem {r.semester} ({r.regulation}) — {r.examSession}
-                  </span>
-                  <DataSourceBadge source={r.dataSource} />
-                </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  {r.totalMarks} / {r.maxMarks} ({r.percentage}%)
-                  {r.sgpa !== null ? ` • SGPA ${r.sgpa}` : ''} • Passed: {r.passedSubjects} •
-                  Backlogs: {r.backlogCount}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => downloadPdf(r)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  <Download className="h-3.5 w-3.5" /> Unofficial PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(r.id)}
-                  className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+        {/* Semester History & Chart */}
+        {results.length > 0 && (
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="text-sm font-semibold mb-3">Semester Percentage History</h2>
+            <SbtetTrendChart
+              data={[...results]
+                .sort((a, b) => a.semester - b.semester)
+                .map((r) => ({ semester: `Sem ${r.semester}`, percentage: r.percentage }))}
+            />
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {results.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500">
+              No semester results saved yet. Use the calculator above to analyze and save a semester.
             </div>
-          ))}
+          ) : (
+            results.map((r) => (
+              <div
+                key={r.id}
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm">
+                        Semester {r.semester} ({r.regulation}) — {r.examSession}
+                      </h3>
+                      <DataSourceBadge source={r.dataSource} />
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Total: {r.totalMarks}/{r.maxMarks} ({r.percentage}%)
+                      {r.sgpa !== null ? ` • SGPA: ${r.sgpa}` : ''} • Passed: {r.passedSubjects} •
+                      Backlogs: {r.backlogCount}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => downloadUnofficialPdf(r)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Unofficial PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(r.id)}
+                      aria-label="Delete result"
+                      className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Responsive Subject Breakdown */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-100 dark:border-slate-800 text-slate-500">
+                      <tr>
+                        <th className="py-2 pr-3">Code</th>
+                        <th className="py-2 pr-3">Subject</th>
+                        <th className="py-2 pr-3">Marks</th>
+                        <th className="py-2 pr-3">Grade</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {r.subjects.map((sub, idx) => (
+                        <tr key={idx}>
+                          <td className="py-2 pr-3 font-mono">{sub.subjectCode}</td>
+                          <td className="py-2 pr-3 font-medium">{sub.subjectName}</td>
+                          <td className="py-2 pr-3">
+                            {sub.totalMarks} / {sub.maxMarks}
+                          </td>
+                          <td className="py-2 pr-3">{sub.grade}</td>
+                          <td className="py-2">
+                            <span
+                              className={
+                                sub.status === 'PASS'
+                                  ? 'text-emerald-600 font-semibold'
+                                  : 'text-rose-600 font-semibold'
+                              }
+                            >
+                              {sub.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </AppShell>

@@ -7,7 +7,7 @@ export default function TermsPage() {
         <h1 className="text-2xl font-bold">Terms of Service — POLYCONNECT TG</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           POLYCONNECT TG is an independent student companion and is not an official SBTET
-          Telangana or TG POLYCET government website.
+          Telangana or government website.
         </p>
         <Link href="/" className="inline-block text-xs font-semibold text-indigo-600 hover:underline">
           ← Back to Home
