@@ -8,7 +8,20 @@ const LookupSchema = z.object({
   pin: z.string().min(1).max(30),
 });
 
-export interface SubjectAttendance {
+export interface MonthlyAttendanceItem {
+  month: string;
+  workingDays: number;
+  attendedDays: number;
+  percentage: number;
+}
+
+export interface DailyAttendanceItem {
+  date: string;
+  day: string;
+  status: 'Present' | 'Absent' | 'Holiday';
+}
+
+export interface SubjectAttendanceItem {
   subjectCode: string;
   subjectName: string;
   conductedDays: number;
@@ -30,9 +43,12 @@ export interface AttendanceLookupResponse {
     overallPercentage: number;
     totalWorkingDays: number;
     attendedDays: number;
+    absentDays?: number;
     status: string;
-    lastUpdated: string;
-    subjects?: SubjectAttendance[];
+    lastUpdated?: string;
+    monthly?: MonthlyAttendanceItem[];
+    daily?: DailyAttendanceItem[];
+    subjects?: SubjectAttendanceItem[];
   };
 }
 
@@ -44,7 +60,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           state: 'server_error',
-          message: `Too many requests. Please wait ${rate.retryAfterSec} seconds before trying again.`,
+          message: `Too many requests. Please wait ${rate.retryAfterSec} seconds and try again.`,
         } satisfies AttendanceLookupResponse,
         { status: 429 }
       );
@@ -74,7 +90,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if an authorized SBTET / college attendance API is configured
     const authorizedApiUrl = process.env.SBTET_ATTENDANCE_API_URL;
     if (authorizedApiUrl) {
       const controller = new AbortController();
@@ -96,7 +111,7 @@ export async function POST(request: Request) {
         if (upstream.status === 404) {
           return NextResponse.json({
             state: 'not_found',
-            message: 'No attendance record was found for this Polytechnic PIN.',
+            message: 'No attendance record was returned for this Polytechnic PIN.',
           } satisfies AttendanceLookupResponse);
         }
 
@@ -121,7 +136,7 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               state: 'invalid_response',
-              message: 'Received an unexpected response from the attendance data source.',
+              message: 'Received an invalid response from the attendance data source.',
             } satisfies AttendanceLookupResponse,
             { status: 502 }
           );
@@ -135,8 +150,14 @@ export async function POST(request: Request) {
             overallPercentage: data.overallPercentage,
             totalWorkingDays: data.totalWorkingDays,
             attendedDays: data.attendedDays,
+            absentDays:
+              typeof data.absentDays === 'number'
+                ? data.absentDays
+                : Math.max(0, data.totalWorkingDays - data.attendedDays),
             status: data.status || 'Verified',
-            lastUpdated: data.lastUpdated || new Date().toISOString().slice(0, 10),
+            lastUpdated: typeof data.lastUpdated === 'string' ? data.lastUpdated : undefined,
+            monthly: Array.isArray(data.monthly) ? data.monthly : undefined,
+            daily: Array.isArray(data.daily) ? data.daily : undefined,
             subjects: Array.isArray(data.subjects) ? data.subjects : undefined,
           },
         } satisfies AttendanceLookupResponse);
@@ -152,11 +173,11 @@ export async function POST(request: Request) {
       }
     }
 
-    // No authorized official SBTET attendance API is currently connected
+    // No public authorized SBTET attendance API is currently connected
     return NextResponse.json({
       state: 'source_unavailable',
       message:
-        'An authorized SBTET or college attendance data source is required for live PIN lookup and is not currently connected. You can use the optional Attendance Calculator below to estimate your percentage.',
+        'Live SBTET attendance retrieval is unavailable because no authorized SBTET or college attendance API is currently connected (official SBTET portals are session/WAF-protected). You can use the manual Attendance Calculator below to estimate your percentage.',
     } satisfies AttendanceLookupResponse);
   } catch {
     return NextResponse.json(
