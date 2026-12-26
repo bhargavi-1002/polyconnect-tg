@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 
 const LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/results', label: 'Results' },
   { href: '/attendance', label: 'Attendance' },
 ];
 
@@ -28,7 +27,6 @@ export function Header() {
           </span>
         </Link>
 
-        {/* Desktop Nav */}
         <nav className="hidden sm:flex items-center gap-1" aria-label="Main Navigation">
           {LINKS.map((link) => {
             const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
@@ -49,7 +47,6 @@ export function Header() {
           })}
         </nav>
 
-        {/* Mobile Menu Button */}
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
@@ -61,7 +58,6 @@ export function Header() {
         </button>
       </div>
 
-      {/* Mobile Dropdown */}
       {mobileOpen && (
         <nav
           aria-label="Mobile Navigation"

@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'SBTET Connect — Your Diploma Journey, Simplified.',
   description:
-    'Everything you need to stay updated with your Telangana diploma results and attendance, in one simple place.',
+    'Check your Telangana Polytechnic attendance and stay updated in one simple place.',
 };
 
 export default function RootLayout({
