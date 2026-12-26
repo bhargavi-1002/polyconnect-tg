@@ -20,9 +20,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'POLYCONNECT TG — Telangana Polytechnic Academic Companion',
+  title: 'POLYCONNECT TG — Your Attendance. Your Eligibility. Simplified.',
   description:
-    'Access SBTET semester results, attendance, backlogs, notifications, timetables, hall tickets, and study materials for Telangana Polytechnic students.',
+    'Check your SBTET Telangana Polytechnic attendance in seconds, predict remaining instructional days, and download an unofficial attendance summary.',
 };
 
 export default function RootLayout({
