@@ -601,7 +601,7 @@ export default function AttendancePage() {
 
                 {/* Classes you can miss / Days needed to reach 75% */}
                 {insight && insight.valid && (
-                  <div className="col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-400">
                         <TrendingUp className="h-3.5 w-3.5" />
@@ -632,13 +632,6 @@ export default function AttendancePage() {
                         )}
                       </p>
                     </div>
-
-                    <Link
-                      href="/estimator"
-                      className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
-                    >
-                      Try What-If Estimator →
-                    </Link>
                   </div>
                 )}
               </div>

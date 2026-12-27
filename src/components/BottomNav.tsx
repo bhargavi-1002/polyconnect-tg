@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calculator, ClipboardCheck, Home } from 'lucide-react';
+import { ClipboardCheck, Home, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/attendance', label: 'Attendance', icon: ClipboardCheck },
-  { href: '/estimator', label: 'Estimator', icon: Calculator },
+  { href: '/privacy', label: 'Privacy', icon: ShieldCheck },
 ];
 
 export function BottomNav() {

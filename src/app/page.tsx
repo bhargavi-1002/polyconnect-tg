@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
+import { Search, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { AttendanceRing } from '@/components/AttendanceRing';
 import {
   formatSbtetPinInput,
   PENDING_PIN_SESSION_KEY,
@@ -91,53 +90,9 @@ export default function HomePage() {
             </div>
           </form>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-            <span>Format: DDCCC-BBB-RRR</span>
-            <span>•</span>
-            <Link
-              href="/estimator"
-              className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 hover:underline"
-            >
-              Open What-If Estimator <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </section>
-
-        {/* Small Dashboard Preview (Clearly Labelled as Sample Data) */}
-        <section aria-label="Sample Attendance Preview" className="max-w-2xl mx-auto w-full">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Attendance Dashboard Preview
-              </span>
-              <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 text-[11px] font-semibold">
-                Sample Data — Demonstration Only
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-5">
-              <AttendanceRing percentage={82.5} size={120} />
-
-              <div className="flex-1 w-full grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3">
-                  <p className="text-slate-500 dark:text-slate-400">Total Working Days</p>
-                  <p className="text-base font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-0.5">
-                    80
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3">
-                  <p className="text-slate-500 dark:text-slate-400">Days Present</p>
-                  <p className="text-base font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-0.5">
-                    66
-                  </p>
-                </div>
-                <div className="col-span-2 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/40 p-3 flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Sample Status: Safe (75% and above)</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Format: DDCCC-BBB-RRR (for example, 24001-CS-001)
+          </p>
         </section>
 
         {/* Short Privacy Note & About Section */}

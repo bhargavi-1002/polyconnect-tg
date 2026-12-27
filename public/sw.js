@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sbtet-connect-shell-v1';
-const SHELL_ASSETS = ['/', '/attendance', '/estimator', '/privacy', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'sbtet-connect-shell-v2';
+const SHELL_ASSETS = ['/', '/attendance', '/privacy', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
