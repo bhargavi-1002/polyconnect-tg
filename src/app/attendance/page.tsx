@@ -231,13 +231,36 @@ export default function AttendancePage() {
             {/* A & B: Overall + Summary Cards + Refresh */}
             <section className="rounded-2xl border border-[#E7EAF0] bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(23,32,51,0.04)] space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7EAF0] pb-4">
-                <div>
+                <div className="space-y-1">
+                  {record.studentName && (
+                    <h2 className="text-base font-bold text-[#172033]">
+                      {record.studentName}
+                    </h2>
+                  )}
                   <p className="text-xs text-[#697386]">
                     PIN: <strong className="font-mono text-[#172033]">{record.pin}</strong>
-                    {record.lastUpdated ? ` • Last updated: ${record.lastUpdated}` : ''}
+                    {record.branchCode ? ` • Branch: ${record.branchCode}` : ''}
+                    {record.semester ? ` • ${record.semester}` : ''}
+                    {record.scheme ? ` (${record.scheme})` : ''}
+                    {record.collegeCode ? ` • College: ${record.collegeCode}` : ''}
+                    {record.lastUpdated ? ` • Updated: ${record.lastUpdated}` : ''}
                   </p>
-                  <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#16A37B]/10 text-[#16A37B] px-3 py-0.5 text-xs font-semibold">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  <div
+                    className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-semibold ${
+                      record.overallPercentage >= 75
+                        ? 'bg-[#16A37B]/10 text-[#16A37B]'
+                        : record.overallPercentage >= 65
+                          ? 'bg-amber-500/10 text-amber-700'
+                          : 'bg-rose-500/10 text-rose-700'
+                    }`}
+                  >
+                    {record.overallPercentage >= 75 ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : record.overallPercentage >= 65 ? (
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    ) : (
+                      <XCircle className="h-3.5 w-3.5" />
+                    )}
                     {record.status}
                   </div>
                 </div>
@@ -287,11 +310,21 @@ export default function AttendancePage() {
               </div>
 
               {/* E: Verified Eligibility Info */}
-              <div className="rounded-xl border border-[#E7EAF0] bg-[#F7F8FC] p-4 text-xs text-[#697386]">
-                <strong className="text-[#172033]">SBTET Eligibility Reference:</strong> 75% and
-                above meets the normal semester examination requirement; 65%–74.99% may require
-                medical condonation and institutional approval; below 65% falls under standard
-                detention criteria.
+              <div className="rounded-xl border border-[#E7EAF0] bg-[#F7F8FC] p-4 text-xs text-[#697386] space-y-1.5">
+                {typeof record.semesterWorkingDays === 'number' &&
+                  typeof record.semesterPercentage === 'number' && (
+                    <p>
+                      <strong className="text-[#172033]">Full Semester Progress:</strong>{' '}
+                      {record.attendedDays} / {record.semesterWorkingDays} total semester working
+                      days ({record.semesterPercentage}% of full semester target).
+                    </p>
+                  )}
+                <p>
+                  <strong className="text-[#172033]">SBTET Eligibility Reference:</strong> 75% and
+                  above meets the normal semester examination requirement; 65%–74.99% may require
+                  medical condonation and institutional approval; below 65% falls under standard
+                  detention criteria.
+                </p>
               </div>
             </section>
 

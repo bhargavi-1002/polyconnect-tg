@@ -1,0 +1,308 @@
+export const SBTET_PIN_REGEX = /^([0-9]{2})([0-9]{3})-([A-Z]{2,4})-([0-9]{3})$/;
+export const SBTET_PORTAL_ATTENDANCE_URL =
+  'https://sbtet.telangana.gov.in/api/api/PreExamination/getAttendanceReport';
+
+export interface MonthlyAttendanceItem {
+  month: string;
+  workingDays: number;
+  attendedDays: number;
+  percentage: number;
+}
+
+export interface DailyAttendanceItem {
+  date: string;
+  day: string;
+  status: 'Present' | 'Absent' | 'Holiday';
+}
+
+export interface SubjectAttendanceItem {
+  subjectCode: string;
+  subjectName: string;
+  conductedDays: number;
+  attendedDays: number;
+  percentage: number;
+}
+
+export interface AttendanceRecord {
+  pin: string;
+  studentName?: string;
+  collegeCode?: string;
+  branchCode?: string;
+  scheme?: string;
+  semester?: string;
+  overallPercentage: number;
+  totalWorkingDays: number;
+  attendedDays: number;
+  absentDays?: number;
+  semesterWorkingDays?: number;
+  semesterPercentage?: number;
+  status: string;
+  lastUpdated?: string;
+  monthly?: MonthlyAttendanceItem[];
+  daily?: DailyAttendanceItem[];
+  subjects?: SubjectAttendanceItem[];
+}
+
+export interface AttendanceLookupResponse {
+  state:
+    | 'found'
+    | 'not_found'
+    | 'invalid_pin'
+    | 'source_unavailable'
+    | 'invalid_response'
+    | 'server_error';
+  message: string;
+  record?: AttendanceRecord;
+}
+
+export interface SbtetTableRow {
+  Pin?: string;
+  Name?: string;
+  CollegeCode?: string;
+  BranchCode?: string;
+  Scheme?: string;
+  Semester?: string;
+  WorkingDays?: number;
+  NumberOfDaysPresent?: number;
+  Percentage?: number;
+  TotalWorkingDays?: number;
+  TotalPercentage?: number;
+  UpdatedDate?: string;
+}
+
+export interface SbtetDailyRow {
+  Date?: string | null;
+  Status?: string | null;
+  AttendanceMonth?: string | null;
+  mnt?: number | null;
+  Day?: string | null;
+  yr?: number | null;
+}
+
+export interface SbtetRawResponse {
+  Table?: SbtetTableRow[];
+  Table1?: SbtetDailyRow[];
+}
+
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function parseSbtetRawPayload(raw: unknown): SbtetRawResponse | null {
+  let parsed: unknown = raw;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+  const obj = parsed as SbtetRawResponse;
+  if (!Array.isArray(obj.Table)) {
+    return null;
+  }
+  return obj;
+}
+
+export function getSbtetEligibilityStatus(percentage: number): string {
+  if (percentage >= 75) return 'Eligible (75%+)';
+  if (percentage >= 65) return 'Condonation Zone (65%–74.99%)';
+  return 'Below 65% (Detention Risk)';
+}
+
+function roundTwo(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function formatDateYmd(isoDate: string): string {
+  const match = isoDate.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : isoDate;
+}
+
+function formatWeekday(ymd: string): string {
+  const parts = ymd.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return '';
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return WEEKDAY_NAMES[dt.getUTCDay()] ?? '';
+}
+
+export function mapSbtetToAttendanceRecord(
+  normalizedPin: string,
+  payload: SbtetRawResponse
+): AttendanceRecord | null {
+  const summary = payload.Table?.[0];
+  if (!summary) return null;
+
+  const workingDays = Number(summary.WorkingDays ?? 0);
+  const attendedDays = Number(summary.NumberOfDaysPresent ?? 0);
+
+  if (!Number.isFinite(workingDays) || !Number.isFinite(attendedDays)) {
+    return null;
+  }
+
+  const rawPercentage = Number(summary.Percentage);
+  const overallPercentage = Number.isFinite(rawPercentage)
+    ? roundTwo(rawPercentage)
+    : workingDays > 0
+      ? roundTwo((attendedDays / workingDays) * 100)
+      : 0;
+
+  const absentDays = Math.max(0, workingDays - attendedDays);
+  const semesterWorkingDays = Number(summary.TotalWorkingDays);
+  const semesterPercentage = Number(summary.TotalPercentage);
+
+  // Aggregate monthly & daily rows from Table1
+  const table1 = Array.isArray(payload.Table1) ? payload.Table1 : [];
+  const monthBuckets = new Map<
+    string,
+    { label: string; sortKey: number; workingDays: number; attendedDays: number }
+  >();
+  const daily: DailyAttendanceItem[] = [];
+
+  for (const row of table1) {
+    const statusCode = (row.Status ?? '').trim().toUpperCase();
+    const isPresent = statusCode === 'P';
+    const isAbsent = statusCode === 'A';
+    const isHoliday = statusCode === 'H';
+
+    if ((isPresent || isAbsent) && row.AttendanceMonth && row.yr && row.mnt) {
+      const key = `${row.yr}-${String(row.mnt).padStart(2, '0')}`;
+      const label = `${row.AttendanceMonth.slice(0, 3)} ${row.yr}`;
+      const bucket = monthBuckets.get(key) ?? {
+        label,
+        sortKey: Number(row.yr) * 100 + Number(row.mnt),
+        workingDays: 0,
+        attendedDays: 0,
+      };
+      bucket.workingDays += 1;
+      if (isPresent) bucket.attendedDays += 1;
+      monthBuckets.set(key, bucket);
+    }
+
+    if (row.Date && (isPresent || isAbsent || isHoliday)) {
+      const ymd = formatDateYmd(row.Date);
+      daily.push({
+        date: ymd,
+        day: formatWeekday(ymd),
+        status: isPresent ? 'Present' : isAbsent ? 'Absent' : 'Holiday',
+      });
+    }
+  }
+
+  const monthly: MonthlyAttendanceItem[] = Array.from(monthBuckets.values())
+    .sort((a, b) => a.sortKey - b.sortKey)
+    .map((m) => ({
+      month: m.label,
+      workingDays: m.workingDays,
+      attendedDays: m.attendedDays,
+      percentage: m.workingDays > 0 ? roundTwo((m.attendedDays / m.workingDays) * 100) : 0,
+    }));
+
+  // Most recent daily entries first
+  daily.sort((a, b) => b.date.localeCompare(a.date));
+
+  const lastUpdated =
+    typeof summary.UpdatedDate === 'string' && summary.UpdatedDate.trim()
+      ? summary.UpdatedDate.replace('T', ' ').slice(0, 16)
+      : undefined;
+
+  return {
+    pin: (summary.Pin || normalizedPin).trim().toUpperCase(),
+    studentName: typeof summary.Name === 'string' ? summary.Name.trim() : undefined,
+    collegeCode: typeof summary.CollegeCode === 'string' ? summary.CollegeCode.trim() : undefined,
+    branchCode: typeof summary.BranchCode === 'string' ? summary.BranchCode.trim() : undefined,
+    scheme: typeof summary.Scheme === 'string' ? summary.Scheme.trim() : undefined,
+    semester: typeof summary.Semester === 'string' ? summary.Semester.trim() : undefined,
+    overallPercentage,
+    totalWorkingDays: workingDays,
+    attendedDays,
+    absentDays,
+    semesterWorkingDays:
+      Number.isFinite(semesterWorkingDays) && semesterWorkingDays > 0
+        ? semesterWorkingDays
+        : undefined,
+    semesterPercentage: Number.isFinite(semesterPercentage)
+      ? roundTwo(semesterPercentage)
+      : undefined,
+    status: getSbtetEligibilityStatus(overallPercentage),
+    lastUpdated,
+    monthly: monthly.length > 0 ? monthly : undefined,
+    daily: daily.length > 0 ? daily : undefined,
+  };
+}
+
+export async function fetchLiveSbtetAttendance(
+  normalizedPin: string
+): Promise<AttendanceLookupResponse> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const url = `${SBTET_PORTAL_ATTENDANCE_URL}?Pin=${encodeURIComponent(normalizedPin)}`;
+    const upstream = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json, text/plain, */*',
+        'User-Agent': 'PolyConnectTG/1.0',
+      },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (upstream.status === 404) {
+      return {
+        state: 'not_found',
+        message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
+      };
+    }
+
+    if (!upstream.ok) {
+      return {
+        state: 'source_unavailable',
+        message: `SBTET Telangana portal returned HTTP ${upstream.status}. Please try again in a moment.`,
+      };
+    }
+
+    const rawText = await upstream.text();
+    let jsonPayload: unknown;
+    try {
+      jsonPayload = JSON.parse(rawText);
+    } catch {
+      return {
+        state: 'invalid_response',
+        message: 'Received an unexpected non-JSON response from SBTET Telangana.',
+      };
+    }
+
+    const parsed = parseSbtetRawPayload(jsonPayload);
+    if (!parsed) {
+      return {
+        state: 'invalid_response',
+        message: 'Received an invalid attendance structure from SBTET Telangana.',
+      };
+    }
+
+    const record = mapSbtetToAttendanceRecord(normalizedPin, parsed);
+    if (!record) {
+      return {
+        state: 'not_found',
+        message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
+      };
+    }
+
+    return {
+      state: 'found',
+      message: 'Live attendance record retrieved from SBTET Telangana.',
+      record,
+    };
+  } catch {
+    clearTimeout(timer);
+    return {
+      state: 'source_unavailable',
+      message:
+        'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
+    };
+  }
+}

@@ -1,56 +1,28 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkAttendanceRateLimit } from '@/lib/attendance/rate-limit';
+import {
+  SBTET_PIN_REGEX,
+  fetchLiveSbtetAttendance,
+  type AttendanceLookupResponse,
+  type AttendanceRecord,
+  type DailyAttendanceItem,
+  type MonthlyAttendanceItem,
+  type SubjectAttendanceItem,
+} from '@/lib/attendance/sbtet';
 
-export const SBTET_PIN_REGEX = /^([0-9]{2})([0-9]{3})-([A-Z]{2,4})-([0-9]{3})$/;
+export {
+  SBTET_PIN_REGEX,
+  type AttendanceLookupResponse,
+  type AttendanceRecord,
+  type DailyAttendanceItem,
+  type MonthlyAttendanceItem,
+  type SubjectAttendanceItem,
+};
 
 const LookupSchema = z.object({
   pin: z.string().min(1).max(30),
 });
-
-export interface MonthlyAttendanceItem {
-  month: string;
-  workingDays: number;
-  attendedDays: number;
-  percentage: number;
-}
-
-export interface DailyAttendanceItem {
-  date: string;
-  day: string;
-  status: 'Present' | 'Absent' | 'Holiday';
-}
-
-export interface SubjectAttendanceItem {
-  subjectCode: string;
-  subjectName: string;
-  conductedDays: number;
-  attendedDays: number;
-  percentage: number;
-}
-
-export interface AttendanceLookupResponse {
-  state:
-    | 'found'
-    | 'not_found'
-    | 'invalid_pin'
-    | 'source_unavailable'
-    | 'invalid_response'
-    | 'server_error';
-  message: string;
-  record?: {
-    pin: string;
-    overallPercentage: number;
-    totalWorkingDays: number;
-    attendedDays: number;
-    absentDays?: number;
-    status: string;
-    lastUpdated?: string;
-    monthly?: MonthlyAttendanceItem[];
-    daily?: DailyAttendanceItem[];
-    subjects?: SubjectAttendanceItem[];
-  };
-}
 
 export async function POST(request: Request) {
   try {
@@ -173,12 +145,14 @@ export async function POST(request: Request) {
       }
     }
 
-    // No public authorized SBTET attendance API is currently connected
-    return NextResponse.json({
-      state: 'source_unavailable',
-      message:
-        'Live SBTET attendance retrieval is unavailable because no authorized SBTET or college attendance API is currently connected (official SBTET portals are session/WAF-protected). You can use the manual Attendance Calculator below to estimate your percentage.',
-    } satisfies AttendanceLookupResponse);
+    // Fetch live attendance directly from the official SBTET Telangana public endpoint
+    const liveResult = await fetchLiveSbtetAttendance(normalizedPin);
+    const httpStatus =
+      liveResult.state === 'source_unavailable' || liveResult.state === 'invalid_response'
+        ? 502
+        : 200;
+
+    return NextResponse.json(liveResult, { status: httpStatus });
   } catch {
     return NextResponse.json(
       {

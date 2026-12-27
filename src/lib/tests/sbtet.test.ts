@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateAttendanceEstimate } from '../attendance/calculator.ts';
 import { checkAttendanceRateLimit } from '../attendance/rate-limit.ts';
+import {
+  mapSbtetToAttendanceRecord,
+  parseSbtetRawPayload,
+} from '../attendance/sbtet.ts';
 
 const PIN_REGEX = /^([0-9]{2})([0-9]{3})-([A-Z]{2,4})-([0-9]{3})$/;
 
@@ -50,4 +54,64 @@ test('Attendance rate limiter enforces max requests per window', () => {
   const blocked = checkAttendanceRateLimit(key);
   assert.equal(blocked.allowed, false);
   assert.ok(blocked.retryAfterSec >= 1);
+});
+
+test('SBTET raw payload parser handles double-encoded JSON and invalid inputs', () => {
+  const doubleEncoded = JSON.stringify({
+    Table: [{ Pin: '24001-CS-001', WorkingDays: 26, NumberOfDaysPresent: 21, Percentage: 80.77 }],
+    Table1: [],
+  });
+  const parsed = parseSbtetRawPayload(doubleEncoded);
+  assert.ok(parsed);
+  assert.equal(parsed.Table?.length, 1);
+
+  assert.equal(parseSbtetRawPayload('not-json'), null);
+  assert.equal(parseSbtetRawPayload({ foo: 'bar' }), null);
+});
+
+test('SBTET mapper extracts summary, monthly, and daily attendance and handles not_found', () => {
+  const empty = mapSbtetToAttendanceRecord('99999-CS-999', { Table: [], Table1: [] });
+  assert.equal(empty, null);
+
+  const mapped = mapSbtetToAttendanceRecord('24001-CS-001', {
+    Table: [
+      {
+        Pin: '24001-CS-001',
+        Name: 'TEST STUDENT',
+        CollegeCode: '001',
+        BranchCode: 'CS',
+        Scheme: 'C24',
+        Semester: '5SEM',
+        WorkingDays: 4,
+        NumberOfDaysPresent: 3,
+        Percentage: 75,
+        TotalWorkingDays: 90,
+        TotalPercentage: 3.33,
+        UpdatedDate: '2026-12-14T05:00:05.743',
+      },
+    ],
+    Table1: [
+      { Date: '2026-11-30T00:00:00', Status: 'A', AttendanceMonth: 'November', mnt: 11, yr: 2026 },
+      { Date: '2026-12-01T00:00:00', Status: 'P', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-02T00:00:00', Status: 'H', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-03T00:00:00', Status: 'P', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-04T00:00:00', Status: 'P', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-06T00:00:00', Status: 'W', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-25T00:00:00', Status: '-', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+    ],
+  });
+
+  assert.ok(mapped);
+  assert.equal(mapped.studentName, 'TEST STUDENT');
+  assert.equal(mapped.overallPercentage, 75);
+  assert.equal(mapped.absentDays, 1);
+  assert.equal(mapped.status, 'Eligible (75%+)');
+  assert.equal(mapped.monthly?.length, 2);
+  assert.equal(mapped.monthly?.[0].month, 'Nov 2026');
+  assert.equal(mapped.monthly?.[0].percentage, 0);
+  assert.equal(mapped.monthly?.[1].month, 'Dec 2026');
+  assert.equal(mapped.monthly?.[1].percentage, 100);
+  assert.equal(mapped.daily?.length, 5);
+  assert.equal(mapped.daily?.[0].date, '2026-12-04');
+  assert.equal(mapped.daily?.[0].status, 'Present');
 });
