@@ -6,13 +6,13 @@
   --bg-surface: #FFFFFF;
   --text-primary: #0F172A;
   --text-secondary: #475569;
-  --brand-primary: #3730A3;
+  --brand-primary: #4338CA;
   --border-subtle: #E2E8F0;
 }
 
 .dark {
-  --bg-page: #0B1120;
-  --bg-surface: #111827;
+  --bg-page: #070B14;
+  --bg-surface: #0F172A;
   --text-primary: #F8FAFC;
   --text-secondary: #94A3B8;
   --brand-primary: #6366F1;
@@ -28,7 +28,59 @@ body {
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(2%, -3%, 0) scale(1.06);
+    opacity: 0.75;
+  }
+}
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-aurora {
+  animation: aurora-drift 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-reveal {
+  animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-page-enter {
+  animation: page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-aurora,
+  .animate-reveal,
+  .animate-page-enter {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

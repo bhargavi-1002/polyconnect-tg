@@ -48,7 +48,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-50 pb-16 md:pb-0">
+      <body className="min-h-full bg-slate-50 text-slate-900 dark:bg-[#070B14] dark:text-slate-50 pb-16 md:pb-0">
         <ThemeProvider>
           <PwaRegister />
           <a
@@ -59,7 +59,7 @@ export default function RootLayout({
           </a>
           <div className="min-h-screen flex flex-col md:flex-row">
             <SideNav />
-            <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+            <div className="flex-1 min-w-0 flex flex-col animate-page-enter">{children}</div>
           </div>
           <BottomNav />
         </ThemeProvider>

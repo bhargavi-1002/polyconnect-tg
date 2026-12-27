@@ -68,27 +68,36 @@ export default function HomePage() {
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10"
+        className="relative flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 overflow-hidden"
       >
-        {/* Hero with PIN Input */}
-        <section className="text-center max-w-2xl mx-auto space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/60 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-indigo-700 dark:bg-indigo-400" />
+        {/* Slowly moving ambient aurora gradient */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[340px] rounded-full bg-gradient-to-tr from-indigo-600/25 via-violet-600/20 to-cyan-500/20 blur-3xl animate-aurora"
+        />
+
+        {/* Hero with Glowing PIN Input */}
+        <section className="relative text-center max-w-2xl mx-auto space-y-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
             SBTET Telangana Attendance Companion
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">
-            Know Your Attendance Status in Seconds.
+            Know Your Attendance{' '}
+            <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-400 bg-clip-text text-transparent">
+              in Seconds.
+            </span>
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Check your Telangana Polytechnic attendance, see if you are safe for exams, and find
-            out how many classes you can miss or need to attend.
+            Check your Telangana Polytechnic attendance, see if you are on track for exams, and
+            find out how many classes you can miss or need to attend.
           </p>
 
           <form
             onSubmit={handleHeroSubmit}
-            className="max-w-xl mx-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 shadow-sm"
+            className="max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-3 sm:p-4 shadow-sm transition-shadow focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
           >
             <label htmlFor="home-pin-input" className="sr-only">
               Polytechnic PIN
@@ -102,11 +111,11 @@ export default function HomePage() {
                 onChange={(e) => setPin(formatSbtetPinInput(e.target.value))}
                 placeholder="e.g., 24001-CS-001"
                 autoComplete="off"
-                className="flex-1 min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600"
+                className="flex-1 min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
               />
               <button
                 type="submit"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-3 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 hover:opacity-95 active:scale-[0.98] text-white text-sm font-semibold px-6 py-3 shadow-md transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
               >
                 <Search className="h-4 w-4" />
                 Track Attendance
@@ -170,7 +179,7 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-6">
-              <AttendanceRing percentage={82.5} size={124} />
+              <AttendanceRing percentage={82.5} size={124} animate={false} />
 
               <div className="flex-1 w-full grid grid-cols-2 gap-3 text-xs sm:text-sm">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5">

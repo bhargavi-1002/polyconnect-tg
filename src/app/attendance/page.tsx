@@ -30,6 +30,7 @@ import { Footer } from '@/components/Footer';
 import { AttendanceRing } from '@/components/AttendanceRing';
 import { MonthlyChart } from '@/components/MonthlyChart';
 import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
+import { ConfettiBurst } from '@/components/ConfettiBurst';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -279,13 +280,13 @@ export default function AttendancePage() {
   const verdictText = useMemo(() => {
     if (!record || !statusMeta) return '';
     if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
-      return `You are safe. You can miss ${insight.canMissDays} ${insight.canMissDays === 1 ? 'class' : 'classes'}.`;
+      return `You are on track! You can miss ${insight.canMissDays} ${insight.canMissDays === 1 ? 'class' : 'classes'}.`;
     }
     if (statusMeta.key === 'condonation' && insight?.valid) {
-      return `Condonation zone. Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+      return `Watch out — you're close! Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
     }
     if (insight?.valid) {
-      return `Attendance shortage. Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+      return `Comeback time — you've got this! Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
     }
     return statusMeta.label;
   }, [record, statusMeta, insight]);
@@ -393,7 +394,7 @@ export default function AttendancePage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full md:w-auto inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:opacity-60 text-white text-sm font-semibold px-6 py-3 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                  className="w-full md:w-auto inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 text-white text-sm font-semibold px-6 py-3 shadow-md transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -446,15 +447,44 @@ export default function AttendancePage() {
             </p>
           </form>
 
-          {/* Skeleton Loading State */}
+          {/* Animated Progress Ring + Skeleton Loading State */}
           {loading && (
-            <div className="space-y-4 pt-2 animate-pulse" aria-label="Loading attendance">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-4 pt-3" aria-label="Loading attendance">
+              <div className="flex items-center gap-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4">
+                <div className="relative h-12 w-12 shrink-0">
+                  <svg className="h-12 w-12 -rotate-90 animate-spin" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="18"
+                      fill="none"
+                      className="stroke-slate-200 dark:stroke-slate-700"
+                      strokeWidth="4"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="18"
+                      fill="none"
+                      stroke="#6366F1"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray="113"
+                      strokeDashoffset="40"
+                    />
+                  </svg>
+                </div>
+                <div className="space-y-1.5 flex-1 animate-pulse">
+                  <div className="h-3.5 w-44 rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="h-3 w-32 rounded bg-slate-200 dark:bg-slate-700" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 animate-pulse">
                 <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
                 <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
                 <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
               </div>
-              <div className="h-40 rounded-xl bg-slate-100 dark:bg-slate-800" />
+              <div className="h-36 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
             </div>
           )}
 
@@ -572,8 +602,15 @@ export default function AttendancePage() {
         {/* Results Dashboard */}
         {record && statusMeta && !loading && (
           <div className="space-y-6" aria-live="polite">
+            <ConfettiBurst
+              active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
+            />
+
             {/* Student Info + Actions */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+            <section
+              className="animate-reveal rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4"
+              style={{ animationDelay: '0ms' }}
+            >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -657,7 +694,10 @@ export default function AttendancePage() {
             </section>
 
             {/* Progress Ring + Verdict + Total/Present/Absent Cards */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <section
+              className="animate-reveal grid grid-cols-1 lg:grid-cols-12 gap-5"
+              style={{ animationDelay: '80ms' }}
+            >
               <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
                 <AttendanceRing percentage={record.overallPercentage} size={156} />
                 <div className="space-y-1">

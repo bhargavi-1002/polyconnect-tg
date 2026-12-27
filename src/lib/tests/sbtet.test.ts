@@ -110,7 +110,7 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.studentName, 'TEST STUDENT');
   assert.equal(mapped.overallPercentage, 75);
   assert.equal(mapped.absentDays, 1);
-  assert.equal(mapped.status, 'Safe (75% and above)');
+  assert.equal(mapped.status, 'On Track (75% and above)');
   assert.equal(mapped.monthly?.length, 2);
   assert.equal(mapped.monthly?.[0].month, 'Nov 2026');
   assert.equal(mapped.monthly?.[0].percentage, 0);
@@ -126,10 +126,10 @@ test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', (
   assert.equal(formatSbtetPinInput('21601ece045'), '21601-ECE-045');
   assert.equal(maskPin('24001-CS-001'), '24•••-CS-•••');
 
-  assert.equal(getAttendanceStatus(75).label, 'Safe');
-  assert.equal(getAttendanceStatus(74.99).label, 'Condonation');
-  assert.equal(getAttendanceStatus(65).label, 'Condonation');
-  assert.equal(getAttendanceStatus(64.99).label, 'Shortage');
+  assert.equal(getAttendanceStatus(75).label, 'On Track');
+  assert.equal(getAttendanceStatus(74.99).label, 'Watch Out');
+  assert.equal(getAttendanceStatus(65).label, 'Watch Out');
+  assert.equal(getAttendanceStatus(64.99).label, 'Comeback Time');
 
   const safeProj = calculateWhatIfProjection({
     totalDays: 80,

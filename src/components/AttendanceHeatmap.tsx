@@ -72,7 +72,7 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
   const [selected, setSelected] = useState<CalendarCell | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const { weeks, monthHeaders, presentCount } = useMemo(() => {
+  const { weeks, monthHeaders, presentCount, longestStreak } = useMemo(() => {
     const byDate = new Map<string, DailyAttendanceItem>();
     let totalPresent = 0;
     let minDate: Date | null = null;
@@ -89,11 +89,26 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
       }
     }
 
+    const chronological = [...daily]
+      .filter((d) => parseUtcDate(d.date) !== null)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    let running = 0;
+    let best = 0;
+    for (const item of chronological) {
+      if (item.status === 'Present') {
+        running += 1;
+        if (running > best) best = running;
+      } else if (item.status === 'Absent') {
+        running = 0;
+      }
+    }
+
     if (!minDate || !maxDate) {
       return {
         weeks: [] as CalendarCell[][],
         monthHeaders: [] as { label: string; colIndex: number }[],
         presentCount: totalPresent,
+        longestStreak: best,
       };
     }
 
@@ -150,6 +165,7 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
       weeks: builtWeeks,
       monthHeaders: headers,
       presentCount: totalPresent,
+      longestStreak: best,
     };
   }, [daily]);
 
@@ -165,9 +181,16 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
 
   return (
     <section aria-label="Attendance Calendar Heatmap" className="space-y-2.5">
-      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
-        {presentCount} {presentCount === 1 ? 'day' : 'days'} present this semester
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+          {presentCount} {presentCount === 1 ? 'day' : 'days'} present this semester
+        </h3>
+        {longestStreak >= 3 && (
+          <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {longestStreak}-day best streak
+          </span>
+        )}
+      </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-3">
         {/* Scrollable inside the card only */}
@@ -197,10 +220,14 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
                 <span className="h-6 leading-6" />
               </div>
 
-              {/* Week Columns */}
+              {/* Week Columns (fade in week by week) */}
               <div className="flex gap-1">
                 {weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="flex flex-col gap-1">
+                  <div
+                    key={wIdx}
+                    className="flex flex-col gap-1 animate-reveal"
+                    style={{ animationDelay: `${Math.min(wIdx * 30, 450)}ms` }}
+                  >
                     {week.map((cell) => {
                       const statusText = formatStatusText(cell.status);
                       const isSelected = selected?.date === cell.date;
