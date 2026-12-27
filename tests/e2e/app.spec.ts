@@ -246,6 +246,7 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
       delete payload.record.daily;
     } else {
       payload.record.daily = [
+        { date: '2026-11-30', day: 'Mon', status: 'Present' },
         { date: '2026-12-14', day: 'Mon', status: 'Present' },
         { date: '2026-12-15', day: 'Tue', status: 'Present' },
         { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
@@ -272,15 +273,23 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
 
     const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
     await expect(calendar).toBeVisible();
-    await expect(calendar.getByText('4 days present this semester')).toBeVisible();
-    await expect(calendar.getByText('Half Day Present')).toBeVisible();
-    await expect(calendar.getByText('Weekend')).toBeVisible();
-    await expect(calendar.getByText('Error in record')).toBeVisible();
-    await expect(calendar.getByText('No record or future date')).toBeVisible();
+    await expect(calendar.getByText('5 days present this semester')).toBeVisible();
+    await expect(calendar.getByText('December 2026')).toBeVisible();
+
+    // Only statuses present in December 2026 appear in legend
+    const legend = calendar.getByLabel('Calendar Status Legend');
+    await expect(legend.getByText(/Present \(4\)/)).toBeVisible();
+    await expect(legend.getByText(/Absent \(1\)/)).toBeVisible();
+    await expect(legend.getByText(/Holiday \(1\)/)).toBeVisible();
+    await expect(legend.getByText('Half Day')).toHaveCount(0);
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
     await expect(calendar.getByText('2026-12-18')).toBeVisible();
+
+    // Switch to previous month (November 2026)
+    await calendar.getByRole('button', { name: 'Previous month' }).click();
+    await expect(calendar.getByText('November 2026')).toBeVisible();
 
     await assertNoOverflowOrNavOverlap(page);
   }

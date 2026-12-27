@@ -11,6 +11,7 @@ export interface CalendarStatusMeta {
   status: CalendarDayStatus;
   label: string;
   colorHex: string | null;
+  cellStyle: string;
   swatchStyle: string;
   textClass: string;
 }
@@ -19,50 +20,57 @@ export const CALENDAR_STATUS_CONFIG: Record<CalendarDayStatus, CalendarStatusMet
   Present: {
     status: 'Present',
     label: 'Present',
-    colorHex: '#22c55e',
-    swatchStyle: 'bg-[#22c55e]',
-    textClass: 'text-[#16a34a] dark:text-[#22c55e]',
+    colorHex: '#4ade80',
+    cellStyle: 'bg-[#4ade80] text-[#052e16] font-bold',
+    swatchStyle: 'bg-[#4ade80]',
+    textClass: 'text-emerald-600 dark:text-[#4ade80]',
   },
   Absent: {
     status: 'Absent',
     label: 'Absent',
-    colorHex: '#ef4444',
-    swatchStyle: 'bg-[#ef4444]',
-    textClass: 'text-[#dc2626] dark:text-[#ef4444]',
+    colorHex: '#fb7185',
+    cellStyle: 'bg-[#fb7185] text-[#4c0519] font-bold',
+    swatchStyle: 'bg-[#fb7185]',
+    textClass: 'text-rose-600 dark:text-[#fb7185]',
   },
   'Half Day Present': {
     status: 'Half Day Present',
-    label: 'Half Day Present',
-    colorHex: '#facc15',
-    swatchStyle: 'bg-[#facc15]',
-    textClass: 'text-[#ca8a04] dark:text-[#facc15]',
+    label: 'Half Day',
+    colorHex: '#fcd34d',
+    cellStyle: 'bg-[#fcd34d] text-[#451a03] font-bold',
+    swatchStyle: 'bg-[#fcd34d]',
+    textClass: 'text-amber-600 dark:text-[#fcd34d]',
   },
   Holiday: {
     status: 'Holiday',
     label: 'Holiday',
-    colorHex: '#3b82f6',
-    swatchStyle: 'bg-[#3b82f6]',
-    textClass: 'text-[#2563eb] dark:text-[#3b82f6]',
+    colorHex: '#60a5fa',
+    cellStyle: 'bg-[#60a5fa] text-[#082f49] font-bold',
+    swatchStyle: 'bg-[#60a5fa]',
+    textClass: 'text-blue-600 dark:text-[#60a5fa]',
   },
   Weekend: {
     status: 'Weekend',
     label: 'Weekend',
-    colorHex: '#9ca3af',
-    swatchStyle: 'bg-[#9ca3af]',
-    textClass: 'text-slate-600 dark:text-[#9ca3af]',
+    colorHex: '#334155',
+    cellStyle: 'bg-[#334155] text-slate-50 font-semibold',
+    swatchStyle: 'bg-[#334155]',
+    textClass: 'text-slate-600 dark:text-slate-300',
   },
   Error: {
     status: 'Error',
     label: 'Error in record',
-    colorHex: '#d946ef',
-    swatchStyle: 'bg-[#d946ef]',
-    textClass: 'text-[#c026d3] dark:text-[#d946ef]',
+    colorHex: '#c084fc',
+    cellStyle: 'bg-[#c084fc] text-[#3b0764] font-bold',
+    swatchStyle: 'bg-[#c084fc]',
+    textClass: 'text-purple-600 dark:text-[#c084fc]',
   },
   'No record': {
     status: 'No record',
-    label: 'No record or future date',
+    label: 'No record',
     colorHex: null,
-    swatchStyle: 'border border-slate-300 dark:border-slate-700 bg-transparent',
+    cellStyle: 'bg-transparent text-slate-400/60 dark:text-slate-600 font-medium',
+    swatchStyle: 'bg-slate-200 dark:bg-slate-800',
     textClass: 'text-slate-500 dark:text-slate-400',
   },
 };

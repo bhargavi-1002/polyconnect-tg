@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   CALENDAR_LEGEND_ORDER,
   CALENDAR_STATUS_CONFIG,
@@ -8,15 +9,36 @@ import {
 } from '@/lib/attendance/calendar-config';
 import type { DailyAttendanceItem } from '@/lib/attendance/sbtet';
 
-interface CalendarCell {
+interface MonthDayCell {
   date: string;
+  dayNum: number;
   dayLabel: string;
   status: CalendarDayStatus;
-  inRange: boolean;
+  inMonth: boolean;
+}
+
+interface MonthView {
+  key: string;
+  label: string;
+  cells: MonthDayCell[];
+  counts: Record<CalendarDayStatus, number>;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 function parseUtcDate(ymd: string): Date | null {
   const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -33,196 +55,206 @@ function toYmd(d: Date): string {
 }
 
 export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
-  const [selected, setSelected] = useState<CalendarCell | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [selected, setSelected] = useState<MonthDayCell | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
-  const { weeks, monthHeaders, statusCounts } = useMemo(() => {
+  const { months, totalPresent } = useMemo(() => {
     const byDate = new Map<string, DailyAttendanceItem>();
-    const counts: Record<CalendarDayStatus, number> = {
-      Present: 0,
-      Absent: 0,
-      'Half Day Present': 0,
-      Holiday: 0,
-      Weekend: 0,
-      Error: 0,
-      'No record': 0,
-    };
-
-    let minActiveDate: Date | null = null;
-    let maxActiveDate: Date | null = null;
+    const activeMonthKeys = new Set<string>();
+    let presentSum = 0;
 
     for (const item of daily) {
       byDate.set(item.date, item);
+      if (item.status === 'Present') presentSum += 1;
+
+      // Only include months that have at least one non-'No record' entry (hides empty future months)
       const parsed = parseUtcDate(item.date);
       if (parsed && item.status !== 'No record') {
-        if (!minActiveDate || parsed < minActiveDate) minActiveDate = parsed;
-        if (!maxActiveDate || parsed > maxActiveDate) maxActiveDate = parsed;
+        const key = `${parsed.getUTCFullYear()}-${String(parsed.getUTCMonth() + 1).padStart(2, '0')}`;
+        activeMonthKeys.add(key);
       }
     }
 
-    if (!minActiveDate || !maxActiveDate) {
-      return {
-        weeks: [] as CalendarCell[][],
-        monthHeaders: [] as { label: string; colIndex: number }[],
-        statusCounts: counts,
+    const sortedKeys = Array.from(activeMonthKeys).sort();
+    const views: MonthView[] = [];
+
+    for (const key of sortedKeys) {
+      const [yearStr, monthStr] = key.split('-');
+      const year = Number(yearStr);
+      const monthIdx = Number(monthStr) - 1;
+
+      const monthStart = new Date(Date.UTC(year, monthIdx, 1));
+      const monthEnd = new Date(Date.UTC(year, monthIdx + 1, 0));
+
+      const gridStart = new Date(monthStart);
+      gridStart.setUTCDate(gridStart.getUTCDate() - gridStart.getUTCDay());
+
+      const gridEnd = new Date(monthEnd);
+      gridEnd.setUTCDate(gridEnd.getUTCDate() + (6 - gridEnd.getUTCDay()));
+
+      const cells: MonthDayCell[] = [];
+      const counts: Record<CalendarDayStatus, number> = {
+        Present: 0,
+        Absent: 0,
+        'Half Day Present': 0,
+        Holiday: 0,
+        Weekend: 0,
+        Error: 0,
+        'No record': 0,
       };
-    }
 
-    // End at the end of the latest active month (hides empty future months)
-    const activeEnd = new Date(
-      Date.UTC(maxActiveDate.getUTCFullYear(), maxActiveDate.getUTCMonth() + 1, 0)
-    );
+      const cursor = new Date(gridStart);
+      while (cursor <= gridEnd) {
+        const ymd = toYmd(cursor);
+        const item = byDate.get(ymd);
+        const inMonth = cursor >= monthStart && cursor <= monthEnd;
+        const status: CalendarDayStatus = item ? item.status : 'No record';
 
-    const gridStart = new Date(minActiveDate);
-    gridStart.setUTCDate(gridStart.getUTCDate() - gridStart.getUTCDay());
+        if (inMonth) {
+          counts[status] += 1;
+        }
 
-    const gridEnd = new Date(activeEnd);
-    gridEnd.setUTCDate(gridEnd.getUTCDate() + (6 - gridEnd.getUTCDay()));
-
-    const builtWeeks: CalendarCell[][] = [];
-    const headers: { label: string; colIndex: number }[] = [];
-    let lastMonthKey = '';
-
-    const cursor = new Date(gridStart);
-    let currentWeek: CalendarCell[] = [];
-
-    while (cursor <= gridEnd) {
-      const ymd = toYmd(cursor);
-      const item = byDate.get(ymd);
-      const inRange = cursor >= minActiveDate && cursor <= activeEnd;
-      const dayOfWeek = cursor.getUTCDay();
-      const monthKey = `${cursor.getUTCFullYear()}-${cursor.getUTCMonth()}`;
-
-      if (dayOfWeek === 0 && monthKey !== lastMonthKey && cursor <= activeEnd) {
-        headers.push({
-          label: `${MONTHS[cursor.getUTCMonth()]} ${cursor.getUTCFullYear()}`,
-          colIndex: builtWeeks.length,
+        cells.push({
+          date: ymd,
+          dayNum: cursor.getUTCDate(),
+          dayLabel: item?.day || WEEKDAYS[cursor.getUTCDay()],
+          status,
+          inMonth,
         });
-        lastMonthKey = monthKey;
+
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
 
-      const status: CalendarDayStatus = item ? item.status : 'No record';
-      if (inRange && status in counts) {
-        counts[status] += 1;
-      }
-
-      currentWeek.push({
-        date: ymd,
-        dayLabel: item?.day || WEEKDAYS[dayOfWeek],
-        status,
-        inRange,
+      views.push({
+        key,
+        label: `${MONTHS[monthIdx]} ${year}`,
+        cells,
+        counts,
       });
-
-      if (currentWeek.length === 7) {
-        builtWeeks.push(currentWeek);
-        currentWeek = [];
-      }
-
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
 
-    if (currentWeek.length > 0) {
-      builtWeeks.push(currentWeek);
-    }
-
-    return {
-      weeks: builtWeeks,
-      monthHeaders: headers,
-      statusCounts: counts,
-    };
+    return { months: views, totalPresent: presentSum };
   }, [daily]);
 
-  // Open on the current/latest month when scrollable
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el && el.scrollWidth > el.clientWidth) {
-      el.scrollLeft = el.scrollWidth;
-    }
-  }, [weeks]);
+  // Open on the current/latest active month
+  const [monthIndex, setMonthIndex] = useState<number>(() => Math.max(0, months.length - 1));
+  const safeIndex = Math.min(monthIndex, Math.max(0, months.length - 1));
+  const activeMonth = months[safeIndex];
 
-  if (!daily || daily.length === 0 || weeks.length === 0) return null;
+  if (!daily || daily.length === 0 || !activeMonth) return null;
+
+  function goPrev() {
+    setSelected(null);
+    setMonthIndex((idx) => Math.max(0, Math.min(idx, months.length - 1) - 1));
+  }
+
+  function goNext() {
+    setSelected(null);
+    setMonthIndex((idx) => Math.min(months.length - 1, idx + 1));
+  }
+
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function handleTouchEnd(e: React.TouchEvent) {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (delta > 45) goPrev();
+    else if (delta < -45) goNext();
+  }
+
+  const presentStatusesInMonth = CALENDAR_LEGEND_ORDER.filter(
+    (statusKey) => activeMonth.counts[statusKey] > 0
+  );
 
   return (
     <section aria-label="Attendance Calendar Heatmap" className="space-y-2.5">
-      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
-        {statusCounts.Present} {statusCounts.Present === 1 ? 'day' : 'days'} present this semester
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+          {totalPresent} {totalPresent === 1 ? 'day' : 'days'} present this semester
+        </h3>
+      </div>
 
-      <div className="rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-4">
-        {/* Continuous GitHub-style Grid (no uneven month gaps, larger squares on desktop) */}
-        <div ref={scrollRef} className="overflow-x-auto pb-1">
-          <div className="inline-block min-w-full">
-            {/* Month Labels */}
-            <div className="flex items-center pl-8 mb-1.5 text-[11px] font-medium text-slate-500 dark:text-[#8b949e]">
-              {weeks.map((_, colIdx) => {
-                const header = monthHeaders.find((h) => h.colIndex === colIdx);
-                return (
-                  <div
-                    key={colIdx}
-                    className="w-4 md:w-5 lg:w-6 mr-1 lg:mr-1.5 shrink-0 text-left whitespace-nowrap"
-                  >
-                    {header ? header.label : ''}
-                  </div>
-                );
-              })}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm space-y-4"
+      >
+        {/* Month Header with Prev / Next Arrows */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={safeIndex === 0}
+            aria-label="Previous month"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 transition-colors"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+
+          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+            {activeMonth.label}
+          </h4>
+
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={safeIndex >= months.length - 1}
+            aria-label="Next month"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 transition-colors"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* 7-Column Weekday Headers */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="py-1">
+              {d}
             </div>
+          ))}
+        </div>
 
-            <div className="flex">
-              {/* Mon / Wed / Fri Labels */}
-              <div className="flex flex-col gap-1 lg:gap-1.5 pr-2 text-[10px] font-medium text-slate-500 dark:text-[#8b949e] w-8 shrink-0">
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6" />
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6">Mon</span>
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6" />
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6">Wed</span>
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6" />
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6">Fri</span>
-                <span className="h-4 md:h-5 lg:h-6 leading-4 md:leading-5 lg:leading-6" />
-              </div>
+        {/* 7-Column Month Grid (No Horizontal Scrolling) */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {activeMonth.cells.map((cell) => {
+            if (!cell.inMonth) {
+              return <div key={cell.date} aria-hidden="true" className="aspect-square" />;
+            }
 
-              {/* Continuous Week Columns */}
-              <div className="flex gap-1 lg:gap-1.5">
-                {weeks.map((week, wIdx) => (
-                  <div
-                    key={wIdx}
-                    className="flex flex-col gap-1 lg:gap-1.5 animate-reveal"
-                    style={{ animationDelay: `${Math.min(wIdx * 20, 360)}ms` }}
-                  >
-                    {week.map((cell) => {
-                      const meta = CALENDAR_STATUS_CONFIG[cell.status];
-                      const isSelected = selected?.date === cell.date;
-                      return (
-                        <button
-                          key={cell.date}
-                          type="button"
-                          disabled={!cell.inRange}
-                          onClick={() => setSelected(cell)}
-                          onMouseEnter={() => setSelected(cell)}
-                          onFocus={() => setSelected(cell)}
-                          title={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
-                          aria-label={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
-                          className={`h-4 w-4 md:h-5 md:w-5 lg:h-6 lg:w-6 rounded-[3px] lg:rounded-[4px] focus:outline-none ${
-                            cell.inRange
-                              ? meta.swatchStyle
-                              : 'bg-transparent pointer-events-none'
-                          } ${isSelected ? 'ring-2 ring-slate-900 dark:ring-white' : ''}`}
-                        />
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+            const meta = CALENDAR_STATUS_CONFIG[cell.status];
+            const isSelected = selected?.date === cell.date;
+
+            return (
+              <button
+                key={cell.date}
+                type="button"
+                onClick={() => setSelected(cell)}
+                onFocus={() => setSelected(cell)}
+                title={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
+                aria-label={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
+                className={`aspect-square w-full min-h-[38px] sm:min-h-[44px] rounded-xl flex items-center justify-center text-xs sm:text-sm tabular-nums transition-transform focus:outline-none ${meta.cellStyle} ${
+                  isSelected ? 'ring-2 ring-slate-900 dark:ring-white ring-offset-2 dark:ring-offset-slate-900' : ''
+                }`}
+              >
+                {cell.dayNum}
+              </button>
+            );
+          })}
         </div>
 
         {/* Selected Day Readout */}
         <div
           aria-live="polite"
-          className="min-h-[20px] pt-2 border-t border-slate-100 dark:border-[#21262d] text-xs text-slate-600 dark:text-[#8b949e]"
+          className="min-h-[22px] pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300"
         >
           {selected ? (
             <span>
-              <strong className="font-mono text-slate-900 dark:text-[#e6edf3]">
+              <strong className="font-mono text-slate-900 dark:text-slate-50">
                 {selected.date}
               </strong>{' '}
               ({selected.dayLabel}) —{' '}
@@ -231,24 +263,26 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
               </strong>
             </span>
           ) : (
-            <span>Tap, click, hover, or focus a square to see the date and status</span>
+            <span className="text-slate-500 dark:text-slate-400">
+              Tap or focus a day to see its status
+            </span>
           )}
         </div>
 
-        {/* Wrapping Legend with Full Meaning & Day Counts */}
+        {/* Compact Wrapping Legend (Only statuses present this month, with counts) */}
         <div
           aria-label="Calendar Status Legend"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-slate-100 dark:border-[#21262d] text-[11px] text-slate-600 dark:text-[#8b949e]"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300"
         >
-          {CALENDAR_LEGEND_ORDER.map((statusKey) => {
+          {presentStatusesInMonth.map((statusKey) => {
             const meta = CALENDAR_STATUS_CONFIG[statusKey];
-            const count = statusCounts[statusKey];
+            const count = activeMonth.counts[statusKey];
             return (
               <span key={statusKey} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className={`h-3.5 w-3.5 rounded-[3px] shrink-0 ${meta.swatchStyle}`} />
+                <span className={`h-3 w-3 rounded-[4px] shrink-0 ${meta.swatchStyle}`} />
                 <span>
                   {meta.label}{' '}
-                  <strong className="tabular-nums text-slate-900 dark:text-[#e6edf3]">
+                  <strong className="tabular-nums text-slate-900 dark:text-slate-50">
                     ({count})
                   </strong>
                 </span>
