@@ -116,6 +116,26 @@ export function getSbtetEligibilityStatus(percentage: number): string {
   return `${status.label} (${status.ruleText})`;
 }
 
+export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {
+  if (!record.monthly || record.monthly.length === 0) return null;
+  const monthlyWorking = record.monthly.reduce((sum, m) => sum + m.workingDays, 0);
+  const monthlyPresent = record.monthly.reduce((sum, m) => sum + m.attendedDays, 0);
+  const monthlyAbsent = Math.max(0, monthlyWorking - monthlyPresent);
+  const summaryAbsent =
+    typeof record.absentDays === 'number'
+      ? record.absentDays
+      : Math.max(0, record.totalWorkingDays - record.attendedDays);
+
+  if (
+    monthlyWorking !== record.totalWorkingDays ||
+    monthlyPresent !== record.attendedDays ||
+    monthlyAbsent !== summaryAbsent
+  ) {
+    return `Note: SBTET's overall summary reports ${record.attendedDays} present and ${summaryAbsent} absent (${record.totalWorkingDays} working days), while its date-wise log totals ${monthlyPresent} present and ${monthlyAbsent} absent (${monthlyWorking} days).`;
+  }
+  return null;
+}
+
 function roundTwo(value: number): number {
   return Math.round(value * 100) / 100;
 }

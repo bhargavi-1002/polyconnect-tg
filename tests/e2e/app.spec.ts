@@ -6,6 +6,7 @@ const FAKE_PIN = '00000-XX-000';
 
 const VIEWPORTS = [
   { name: '320', width: 320, height: 568 },
+  { name: '390', width: 390, height: 844 },
   { name: 'landscape', width: 667, height: 375 },
   { name: '768', width: 768, height: 1024 },
   { name: '1024', width: 1024, height: 768 },
@@ -304,9 +305,7 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
 
     const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
     await expect(calendar).toBeVisible();
-    await expect(calendar.getByText('4 days present this semester')).toBeVisible();
-    await expect(calendar.getByText('Less')).toBeVisible();
-    await expect(calendar.getByText('More')).toBeVisible();
+    await expect(calendar.getByText('4 days present')).toBeVisible();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();

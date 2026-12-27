@@ -11,9 +11,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#12121a]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-4 px-2 py-1">
         {NAV_LINKS.map((item) => {
           const Icon = item.icon;
           const active =
@@ -24,10 +24,8 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center justify-center gap-1 min-h-[56px] text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600',
-                active
-                  ? 'text-indigo-700 dark:text-indigo-400 font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                'flex flex-col items-center justify-center gap-1 min-h-[54px] rounded-2xl text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c8ff4d]',
+                active ? 'text-[#c8ff4d]' : 'text-[#9a9ab0] hover:text-white'
               )}
             >
               <Icon className="h-5 w-5" />

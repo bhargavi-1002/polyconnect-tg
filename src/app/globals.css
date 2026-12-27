@@ -2,42 +2,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-page: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --brand-primary: #4338CA;
-  --border-subtle: #E2E8F0;
-}
-
-.dark {
-  --bg-page: #070B14;
-  --bg-surface: #0F172A;
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --brand-primary: #6366F1;
-  --border-subtle: #1E293B;
+  --bg-page: #0a0a0f;
+  --bg-card: #16161f;
+  --text-primary: #f5f5f7;
+  --text-secondary: #9a9ab0;
+  --accent-lime: #c8ff4d;
+  --accent-violet: #7c5cff;
+  --accent-pink: #ff7a9c;
 }
 
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
-}
-
-@keyframes aurora-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(2%, -3%, 0) scale(1.06);
-    opacity: 0.75;
-  }
+  background-color: #0a0a0f;
+  color: #f5f5f7;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
 }
 
 @keyframes fade-slide-up {
@@ -51,34 +31,12 @@ body {
   }
 }
 
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.animate-aurora {
-  animation: aurora-drift 16s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
 .animate-reveal {
   animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-page-enter {
-  animation: page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .animate-aurora,
-  .animate-reveal,
-  .animate-page-enter {
+  .animate-reveal {
     animation: none !important;
   }
   *,
