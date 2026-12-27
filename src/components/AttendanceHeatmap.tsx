@@ -7,6 +7,7 @@ type CellStatus = 'Present' | 'Absent' | 'Holiday' | 'NoData';
 
 interface CalendarCell {
   date: string;
+  dayNum: number;
   dayLabel: string;
   status: CellStatus;
   inSemester: boolean;
@@ -32,26 +33,26 @@ function toYmd(d: Date): string {
 
 function getSquareClasses(cell: CalendarCell): string {
   if (!cell.inSemester) {
-    return 'bg-transparent pointer-events-none';
+    return 'bg-transparent pointer-events-none text-transparent';
   }
   if (cell.status === 'Absent') {
-    return 'bg-[#ebedf0] dark:bg-[#161b22] border border-rose-500 dark:border-rose-500';
+    return 'bg-[#ebedf0] dark:bg-[#161b22] border border-rose-500 text-rose-700 dark:text-rose-300 font-semibold';
   }
   if (cell.status === 'Present') {
     switch (cell.level) {
       case 1:
-        return 'bg-[#0e4429]';
+        return 'bg-[#0e4429] text-white font-semibold';
       case 2:
-        return 'bg-[#006d32]';
+        return 'bg-[#006d32] text-white font-semibold';
       case 3:
-        return 'bg-[#26a641]';
+        return 'bg-[#26a641] text-emerald-950 font-semibold';
       case 4:
       default:
-        return 'bg-[#39d353]';
+        return 'bg-[#39d353] text-emerald-950 font-semibold';
     }
   }
   // Holiday or NoData
-  return 'bg-[#ebedf0] dark:bg-[#161b22]';
+  return 'bg-[#ebedf0] dark:bg-[#161b22] text-slate-600 dark:text-[#8b949e]';
 }
 
 function formatStatusText(status: CellStatus): string {
@@ -122,11 +123,11 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
       }
 
       const status: CellStatus = item ? item.status : 'NoData';
-      // SBTET reports Present/Absent per day; Present uses #39d353 (level 4)
       const level: 0 | 1 | 2 | 3 | 4 = status === 'Present' ? 4 : 0;
 
       currentWeek.push({
         date: ymd,
+        dayNum: cursor.getUTCDate(),
         dayLabel: item?.day || WEEKDAYS[dayOfWeek],
         status,
         inSemester: cursor >= start && cursor <= end,
@@ -173,11 +174,11 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
         <div ref={scrollRef} className="overflow-x-auto pb-1">
           <div className="inline-block min-w-full">
             {/* Month Labels */}
-            <div className="flex items-center pl-8 mb-1.5 text-[11px] text-slate-500 dark:text-[#8b949e]">
+            <div className="flex items-center pl-8 mb-1.5 text-[11px] font-medium text-slate-500 dark:text-[#8b949e]">
               {weeks.map((_, colIdx) => {
                 const header = monthHeaders.find((h) => h.colIndex === colIdx);
                 return (
-                  <div key={colIdx} className="w-3 mr-1 shrink-0 text-left">
+                  <div key={colIdx} className="w-6 mr-1 shrink-0 text-left">
                     {header ? header.label : ''}
                   </div>
                 );
@@ -186,14 +187,14 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
 
             <div className="flex">
               {/* Mon / Wed / Fri Labels */}
-              <div className="flex flex-col gap-1 pr-2 text-[10px] text-slate-500 dark:text-[#8b949e] w-8 shrink-0">
-                <span className="h-3 leading-3" />
-                <span className="h-3 leading-3">Mon</span>
-                <span className="h-3 leading-3" />
-                <span className="h-3 leading-3">Wed</span>
-                <span className="h-3 leading-3" />
-                <span className="h-3 leading-3">Fri</span>
-                <span className="h-3 leading-3" />
+              <div className="flex flex-col gap-1 pr-2 text-[10px] font-medium text-slate-500 dark:text-[#8b949e] w-8 shrink-0">
+                <span className="h-6 leading-6" />
+                <span className="h-6 leading-6">Mon</span>
+                <span className="h-6 leading-6" />
+                <span className="h-6 leading-6">Wed</span>
+                <span className="h-6 leading-6" />
+                <span className="h-6 leading-6">Fri</span>
+                <span className="h-6 leading-6" />
               </div>
 
               {/* Week Columns */}
@@ -213,10 +214,12 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
                           onFocus={() => setSelected(cell)}
                           title={`${cell.date} (${cell.dayLabel}): ${statusText}`}
                           aria-label={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                          className={`h-3 w-3 rounded-[2px] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
+                          className={`flex items-center justify-center h-6 w-6 rounded-[4px] text-[10px] tabular-nums transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
                             cell
-                          )} ${isSelected ? 'ring-1 ring-slate-900 dark:ring-white' : ''}`}
-                        />
+                          )} ${isSelected ? 'ring-2 ring-slate-900 dark:ring-white' : ''}`}
+                        >
+                          {cell.inSemester ? cell.dayNum : ''}
+                        </button>
                       );
                     })}
                   </div>
@@ -251,7 +254,7 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
                 </strong>
               </span>
             ) : (
-              <span>Tap, hover, or focus a square to see date &amp; status</span>
+              <span>Tap, hover, or focus a date square to see details</span>
             )}
           </div>
 
