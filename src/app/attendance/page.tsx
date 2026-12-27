@@ -388,8 +388,8 @@ export default function AttendancePage() {
                 />
               </div>
 
-              {/* Sticky main CTA on mobile, inline on tablet/desktop */}
-              <div className="sticky bottom-[64px] z-20 md:static">
+              {/* Sticky main CTA on mobile before results load, static afterwards */}
+              <div className={record ? 'md:static' : 'sticky bottom-[64px] z-20 md:static'}>
                 <button
                   type="submit"
                   disabled={loading}

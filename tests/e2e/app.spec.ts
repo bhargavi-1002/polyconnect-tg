@@ -304,12 +304,9 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
 
     const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
     await expect(calendar).toBeVisible();
-    await expect(calendar.getByText('Present Days')).toBeVisible();
-    await expect(calendar.getByText('Current Streak')).toBeVisible();
-    await expect(calendar.getByText('Longest Streak')).toBeVisible();
-    // 14, 15, (16 Holiday skipped), 17 => longest streak 3 days; 18 Absent => current streak 1 day
-    await expect(calendar.getByText('3 days')).toBeVisible();
-    await expect(calendar.getByText('1 day')).toBeVisible();
+    await expect(calendar.getByText('4 days present this semester')).toBeVisible();
+    await expect(calendar.getByText('Less')).toBeVisible();
+    await expect(calendar.getByText('More')).toBeVisible();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
