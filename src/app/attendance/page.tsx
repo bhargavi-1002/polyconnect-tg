@@ -30,7 +30,6 @@ import { AttendanceRing } from '@/components/AttendanceRing';
 import { MonthlyChart } from '@/components/MonthlyChart';
 import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
-import { BunkPlanner } from '@/components/BunkPlanner';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -740,10 +739,12 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Bunk Planner (main feature near top of Results) */}
-            <div className="animate-reveal" style={{ animationDelay: '140ms' }}>
-              <BunkPlanner key={record.pin} record={record} />
-            </div>
+            {/* Attendance Calendar Heatmap (replaces Bunk Planner near top of Results) */}
+            {record.daily && record.daily.length > 0 && (
+              <div className="animate-reveal" style={{ animationDelay: '140ms' }}>
+                <AttendanceHeatmap daily={record.daily} />
+              </div>
+            )}
 
             {/* Share Result (PIN hidden by default) */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -916,10 +917,6 @@ export default function AttendancePage() {
               </section>
             )}
 
-            {/* Daily Attendance Activity Calendar (GitHub-style) */}
-            {record.daily && record.daily.length > 0 && (
-              <AttendanceHeatmap daily={record.daily} />
-            )}
           </div>
         )}
       </main>
