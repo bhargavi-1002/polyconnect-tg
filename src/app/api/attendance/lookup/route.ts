@@ -24,41 +24,49 @@ const LookupSchema = z.object({
   pin: z.string().min(1).max(30),
 });
 
+const PRIVATE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+};
+
+function jsonResponse(body: AttendanceLookupResponse, status = 200) {
+  return NextResponse.json(body, { status, headers: PRIVATE_HEADERS });
+}
+
 export async function POST(request: Request) {
   try {
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
     const rate = checkAttendanceRateLimit(ip);
     if (!rate.allowed) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           state: 'server_error',
           message: `Too many requests. Please wait ${rate.retryAfterSec} seconds and try again.`,
-        } satisfies AttendanceLookupResponse,
-        { status: 429 }
+        },
+        429
       );
     }
 
     const body = await request.json().catch(() => null);
     const parsed = LookupSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           state: 'invalid_pin',
           message: 'Please enter your Polytechnic PIN.',
-        } satisfies AttendanceLookupResponse,
-        { status: 400 }
+        },
+        400
       );
     }
 
     const normalizedPin = parsed.data.pin.trim().toUpperCase();
     if (!SBTET_PIN_REGEX.test(normalizedPin)) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           state: 'invalid_pin',
           message:
             'Invalid Polytechnic PIN format. Expected format: DDCCC-BBB-RRR (for example, 24001-CS-001).',
-        } satisfies AttendanceLookupResponse,
-        { status: 400 }
+        },
+        400
       );
     }
 
@@ -76,25 +84,36 @@ export async function POST(request: Request) {
               : {}),
           },
           body: JSON.stringify({ pin: normalizedPin }),
+          cache: 'no-store',
           signal: controller.signal,
         });
         clearTimeout(timer);
 
+        if (upstream.status === 401 || upstream.status === 403) {
+          return jsonResponse(
+            {
+              state: 'unauthorized',
+              message: 'Access to the authorized attendance service is not permitted.',
+            },
+            upstream.status
+          );
+        }
+
         if (upstream.status === 404) {
-          return NextResponse.json({
+          return jsonResponse({
             state: 'not_found',
             message: 'No attendance record was returned for this Polytechnic PIN.',
-          } satisfies AttendanceLookupResponse);
+          });
         }
 
         if (!upstream.ok) {
-          return NextResponse.json(
+          return jsonResponse(
             {
               state: 'source_unavailable',
               message:
                 'The authorized attendance service is temporarily unavailable. Please try again later.',
-            } satisfies AttendanceLookupResponse,
-            { status: 502 }
+            },
+            502
           );
         }
 
@@ -105,20 +124,27 @@ export async function POST(request: Request) {
           typeof data.totalWorkingDays !== 'number' ||
           typeof data.attendedDays !== 'number'
         ) {
-          return NextResponse.json(
+          return jsonResponse(
             {
               state: 'invalid_response',
               message: 'Received an invalid response from the attendance data source.',
-            } satisfies AttendanceLookupResponse,
-            { status: 502 }
+            },
+            502
           );
         }
 
-        return NextResponse.json({
+        return jsonResponse({
           state: 'found',
           message: 'Authorized attendance record retrieved.',
           record: {
             pin: normalizedPin,
+            studentName: typeof data.studentName === 'string' ? data.studentName : undefined,
+            collegeCode: typeof data.collegeCode === 'string' ? data.collegeCode : undefined,
+            collegeName: typeof data.collegeName === 'string' ? data.collegeName : undefined,
+            branchCode: typeof data.branchCode === 'string' ? data.branchCode : undefined,
+            scheme: typeof data.scheme === 'string' ? data.scheme : undefined,
+            semester: typeof data.semester === 'string' ? data.semester : undefined,
+            academicYear: typeof data.academicYear === 'string' ? data.academicYear : undefined,
             overallPercentage: data.overallPercentage,
             totalWorkingDays: data.totalWorkingDays,
             attendedDays: data.attendedDays,
@@ -132,15 +158,15 @@ export async function POST(request: Request) {
             daily: Array.isArray(data.daily) ? data.daily : undefined,
             subjects: Array.isArray(data.subjects) ? data.subjects : undefined,
           },
-        } satisfies AttendanceLookupResponse);
+        });
       } catch {
         clearTimeout(timer);
-        return NextResponse.json(
+        return jsonResponse(
           {
             state: 'server_error',
             message: 'Connection to the authorized attendance source failed or timed out.',
-          } satisfies AttendanceLookupResponse,
-          { status: 502 }
+          },
+          502
         );
       }
     }
@@ -148,18 +174,20 @@ export async function POST(request: Request) {
     // Fetch live attendance directly from the official SBTET Telangana public endpoint
     const liveResult = await fetchLiveSbtetAttendance(normalizedPin);
     const httpStatus =
-      liveResult.state === 'source_unavailable' || liveResult.state === 'invalid_response'
-        ? 502
-        : 200;
+      liveResult.state === 'unauthorized'
+        ? 403
+        : liveResult.state === 'source_unavailable' || liveResult.state === 'invalid_response'
+          ? 502
+          : 200;
 
-    return NextResponse.json(liveResult, { status: httpStatus });
+    return jsonResponse(liveResult, httpStatus);
   } catch {
-    return NextResponse.json(
+    return jsonResponse(
       {
         state: 'server_error',
         message: 'Unexpected server error while checking attendance.',
-      } satisfies AttendanceLookupResponse,
-      { status: 500 }
+      },
+      500
     );
   }
 }

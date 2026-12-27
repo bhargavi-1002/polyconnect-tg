@@ -27,9 +27,11 @@ export interface AttendanceRecord {
   pin: string;
   studentName?: string;
   collegeCode?: string;
+  collegeName?: string;
   branchCode?: string;
   scheme?: string;
   semester?: string;
+  academicYear?: string;
   overallPercentage: number;
   totalWorkingDays: number;
   attendedDays: number;
@@ -48,6 +50,7 @@ export interface AttendanceLookupResponse {
     | 'found'
     | 'not_found'
     | 'invalid_pin'
+    | 'unauthorized'
     | 'source_unavailable'
     | 'invalid_response'
     | 'server_error';
@@ -250,6 +253,13 @@ export async function fetchLiveSbtetAttendance(
       signal: controller.signal,
     });
     clearTimeout(timer);
+
+    if (upstream.status === 401 || upstream.status === 403) {
+      return {
+        state: 'unauthorized',
+        message: 'Access to the attendance record is not authorized for this request.',
+      };
+    }
 
     if (upstream.status === 404) {
       return {
