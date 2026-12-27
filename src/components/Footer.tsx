@@ -8,6 +8,9 @@ export function Footer() {
           <Link href="/#about" className="py-1 hover:text-slate-900 dark:hover:text-white transition-colors">
             About
           </Link>
+          <Link href="/estimator" className="py-1 hover:text-slate-900 dark:hover:text-white transition-colors">
+            Estimator
+          </Link>
           <Link href="/privacy" className="py-1 hover:text-slate-900 dark:hover:text-white transition-colors">
             Privacy Policy
           </Link>

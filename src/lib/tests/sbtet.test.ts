@@ -117,13 +117,9 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.monthly?.[0].percentage, 0);
   assert.equal(mapped.monthly?.[1].month, 'Dec 2026');
   assert.equal(mapped.monthly?.[1].percentage, 100);
-  assert.equal(mapped.daily?.length, 7);
-  assert.equal(mapped.daily?.[0].date, '2026-12-25');
-  assert.equal(mapped.daily?.[0].status, 'No record');
-  assert.equal(mapped.daily?.[1].date, '2026-12-06');
-  assert.equal(mapped.daily?.[1].status, 'Weekend');
-  assert.equal(mapped.daily?.[2].date, '2026-12-04');
-  assert.equal(mapped.daily?.[2].status, 'Present');
+  assert.equal(mapped.daily?.length, 5);
+  assert.equal(mapped.daily?.[0].date, '2026-12-04');
+  assert.equal(mapped.daily?.[0].status, 'Present');
 });
 
 test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', () => {

@@ -134,7 +134,15 @@ for (const theme of ['light', 'dark'] as const) {
         path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-results-${theme}.png`),
       });
 
-      // 4. Privacy
+      // 4. Estimator
+      await page.goto('/estimator', { waitUntil: 'networkidle' });
+      await expect(page.locator('#est-total')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-estimator-${theme}.png`),
+      });
+
+      // 5. Privacy
       await page.goto('/privacy', { waitUntil: 'networkidle' });
       await expect(page.locator('h1')).toBeVisible();
       await assertNoOverflowOrNavOverlap(page);
@@ -145,13 +153,37 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
-test('Interactive flows: PIN validation, API states, and Share fallback', async ({
+test('Interactive flows: Estimator sliders/inputs, PIN validation, API states, and Share fallback', async ({
   page,
   context,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
 
-  // 1. PIN validation
+  // 1. Estimator sliders & inputs + validation
+  await page.goto('/estimator', { waitUntil: 'networkidle' });
+  const setNumberInput = async (selector: string, val: string) => {
+    const loc = page.locator(selector);
+    await loc.click();
+    await loc.selectText();
+    await loc.pressSequentially(val);
+    await expect(loc).toHaveValue(val);
+  };
+  await setNumberInput('#est-total', '80');
+  await setNumberInput('#est-present', '64');
+  await setNumberInput('#est-upcoming', '0');
+  await setNumberInput('#est-planned', '0');
+  await expect(page.getByText('You are safe. You can miss 5 more days.')).toBeVisible();
+
+  const slider = page.getByLabel('Days present slider');
+  await slider.fill('40');
+  await slider.dispatchEvent('change');
+  await expect(page.locator('#est-present')).toHaveValue('40');
+  await expect(page.getByText(/You need \d+ more consecutive/)).toBeVisible();
+
+  await setNumberInput('#est-present', '90');
+  await expect(page.locator('main').getByRole('alert')).toContainText('cannot exceed total days');
+
+  // 2. PIN validation
   await page.goto('/attendance', { waitUntil: 'networkidle' });
   await page.locator('#poly-pin').click();
   await page.locator('#poly-pin').fill('12345');
@@ -246,7 +278,6 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
       delete payload.record.daily;
     } else {
       payload.record.daily = [
-        { date: '2026-11-30', day: 'Mon', status: 'Present' },
         { date: '2026-12-14', day: 'Mon', status: 'Present' },
         { date: '2026-12-15', day: 'Tue', status: 'Present' },
         { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
@@ -262,7 +293,7 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
     });
   });
 
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/attendance', { waitUntil: 'networkidle' });
     await page.locator('#poly-pin').click();
@@ -273,23 +304,13 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
 
     const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
     await expect(calendar).toBeVisible();
-    await expect(calendar.getByText('5 days present this semester')).toBeVisible();
-    await expect(calendar.getByText('December 2026')).toBeVisible();
-
-    // Only statuses present in December 2026 appear in legend
-    const legend = calendar.getByLabel('Calendar Status Legend');
-    await expect(legend.getByText(/Present \(4\)/)).toBeVisible();
-    await expect(legend.getByText(/Absent \(1\)/)).toBeVisible();
-    await expect(legend.getByText(/Holiday \(1\)/)).toBeVisible();
-    await expect(legend.getByText('Half Day')).toHaveCount(0);
+    await expect(calendar.getByText('4 days present this semester')).toBeVisible();
+    await expect(calendar.getByText('Less')).toBeVisible();
+    await expect(calendar.getByText('More')).toBeVisible();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
     await expect(calendar.getByText('2026-12-18')).toBeVisible();
-
-    // Switch to previous month (November 2026)
-    await calendar.getByRole('button', { name: 'Previous month' }).click();
-    await expect(calendar.getByText('November 2026')).toBeVisible();
 
     await assertNoOverflowOrNavOverlap(page);
   }

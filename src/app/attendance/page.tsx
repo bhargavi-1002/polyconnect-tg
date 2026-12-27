@@ -41,7 +41,6 @@ import {
 } from '@/lib/attendance/pin';
 import { downloadAttendancePdf } from '@/lib/attendance/pdf';
 import { buildAttendanceShareText, renderAttendanceShareImage } from '@/lib/attendance/share';
-import { getSummaryMonthlyNote } from '@/lib/attendance/sbtet';
 
 const CLIENT_CACHE_TTL_MS = 60_000;
 
@@ -212,11 +211,6 @@ export default function AttendancePage() {
       attendedDays: record.attendedDays,
       targetPct: ATTENDANCE_THRESHOLDS.safeMinPct,
     });
-  }, [record]);
-
-  const summaryMonthlyNote = useMemo(() => {
-    if (!record) return null;
-    return getSummaryMonthlyNote(record);
   }, [record]);
 
   const tableData = useMemo(() => {
@@ -747,15 +741,7 @@ export default function AttendancePage() {
 
             {/* Attendance Calendar Heatmap (replaces Bunk Planner near top of Results) */}
             {record.daily && record.daily.length > 0 && (
-              <div className="animate-reveal space-y-3" style={{ animationDelay: '140ms' }}>
-                {summaryMonthlyNote && (
-                  <div
-                    role="note"
-                    className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200"
-                  >
-                    {summaryMonthlyNote}
-                  </div>
-                )}
+              <div className="animate-reveal" style={{ animationDelay: '140ms' }}>
                 <AttendanceHeatmap daily={record.daily} />
               </div>
             )}

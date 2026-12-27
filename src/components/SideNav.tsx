@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { ClipboardCheck, Cpu, Home, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { Calculator, ClipboardCheck, Cpu, Home, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const NAV_LINKS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+  { href: '/estimator', label: 'Estimator', icon: Calculator },
   { href: '/privacy', label: 'Privacy', icon: ShieldCheck },
 ];
 
