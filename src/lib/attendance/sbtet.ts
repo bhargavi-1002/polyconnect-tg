@@ -117,6 +117,37 @@ export function getSbtetEligibilityStatus(percentage: number): string {
   return `${status.label} (${status.ruleText})`;
 }
 
+export function mapSbtetStatusCode(rawStatus?: string | null): CalendarDayStatus {
+  const code = (rawStatus ?? '').trim().toUpperCase();
+  if (code === 'P' || code === 'PRESENT') return 'Present';
+  if (code === 'A' || code === 'AB' || code === 'ABSENT') return 'Absent';
+  if (code === 'HD' || code === 'HALF' || code === 'HALF DAY') return 'Half Day Present';
+  if (code === 'H' || code === 'HOLIDAY') return 'Holiday';
+  if (code === 'W' || code === 'WEEKEND') return 'Weekend';
+  if (code === '-' || code === '' || code === 'NA' || code === 'N/A') return 'No record';
+  return 'Error';
+}
+
+export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {
+  if (!record.monthly || record.monthly.length === 0) return null;
+  const monthlyWorking = record.monthly.reduce((sum, m) => sum + m.workingDays, 0);
+  const monthlyPresent = record.monthly.reduce((sum, m) => sum + m.attendedDays, 0);
+  const monthlyAbsent = Math.max(0, monthlyWorking - monthlyPresent);
+  const summaryAbsent =
+    typeof record.absentDays === 'number'
+      ? record.absentDays
+      : Math.max(0, record.totalWorkingDays - record.attendedDays);
+
+  if (
+    monthlyWorking !== record.totalWorkingDays ||
+    monthlyPresent !== record.attendedDays ||
+    monthlyAbsent !== summaryAbsent
+  ) {
+    return `Note: SBTET's summary reports ${record.attendedDays} present and ${summaryAbsent} absent (${record.totalWorkingDays} working days), while the date-wise log totals ${monthlyPresent} present and ${monthlyAbsent} absent (${monthlyWorking} working days).`;
+  }
+  return null;
+}
+
 function roundTwo(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -167,12 +198,9 @@ export function mapSbtetToAttendanceRecord(
   const daily: DailyAttendanceItem[] = [];
 
   for (const row of table1) {
-    const statusCode = (row.Status ?? '').trim().toUpperCase();
-    const isPresent = statusCode === 'P';
-    const isAbsent = statusCode === 'A';
-    const isHoliday = statusCode === 'H';
-    const isWeekend = statusCode === 'W';
-    const isNoRecord = statusCode === '-' || statusCode === '';
+    const mappedStatus = mapSbtetStatusCode(row.Status);
+    const isPresent = mappedStatus === 'Present';
+    const isAbsent = mappedStatus === 'Absent';
 
     if ((isPresent || isAbsent) && row.AttendanceMonth && row.yr && row.mnt) {
       const key = `${row.yr}-${String(row.mnt).padStart(2, '0')}`;
@@ -190,17 +218,6 @@ export function mapSbtetToAttendanceRecord(
 
     if (row.Date) {
       const ymd = formatDateYmd(row.Date);
-      const mappedStatus: CalendarDayStatus = isPresent
-        ? 'Present'
-        : isAbsent
-          ? 'Absent'
-          : isHoliday
-            ? 'Holiday'
-            : isWeekend
-              ? 'Weekend'
-              : isNoRecord
-                ? 'No record'
-                : 'Error';
       daily.push({
         date: ymd,
         day: formatWeekday(ymd),

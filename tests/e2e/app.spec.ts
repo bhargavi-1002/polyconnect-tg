@@ -261,7 +261,7 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
     });
   });
 
-  for (const width of [320, 768, 1440]) {
+  for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/attendance', { waitUntil: 'networkidle' });
     await page.locator('#poly-pin').click();
