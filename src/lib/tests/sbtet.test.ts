@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateAttendanceEstimate } from '../attendance/calculator.ts';
+import {
+  calculateAttendanceEstimate,
+  calculateWhatIfProjection,
+} from '../attendance/calculator.ts';
+import { calculateBunkPlan } from '../attendance/bunk-planner.ts';
+import { getAttendanceStatus } from '../attendance/config.ts';
+import { formatSbtetPinInput, maskPin } from '../attendance/pin.ts';
 import { checkAttendanceRateLimit } from '../attendance/rate-limit.ts';
 import {
   mapSbtetToAttendanceRecord,
@@ -105,7 +111,7 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.studentName, 'TEST STUDENT');
   assert.equal(mapped.overallPercentage, 75);
   assert.equal(mapped.absentDays, 1);
-  assert.equal(mapped.status, 'Eligible (75%+)');
+  assert.equal(mapped.status, 'Eligible (75% and above)');
   assert.equal(mapped.monthly?.length, 2);
   assert.equal(mapped.monthly?.[0].month, 'Nov 2026');
   assert.equal(mapped.monthly?.[0].percentage, 0);
@@ -114,4 +120,156 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.daily?.length, 5);
   assert.equal(mapped.daily?.[0].date, '2026-12-04');
   assert.equal(mapped.daily?.[0].status, 'Present');
+});
+
+test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', () => {
+  assert.equal(formatSbtetPinInput('24001cs001'), '24001-CS-001');
+  assert.equal(formatSbtetPinInput('21601ece045'), '21601-ECE-045');
+  assert.equal(maskPin('24001-CS-001'), '24•••-CS-•••');
+
+  assert.equal(getAttendanceStatus(75).label, 'Eligible');
+  assert.equal(getAttendanceStatus(74.99).label, 'Condonation only');
+  assert.equal(getAttendanceStatus(65).label, 'Condonation only');
+  assert.equal(getAttendanceStatus(64.99).label, 'Not eligible');
+
+  const safeProj = calculateWhatIfProjection({
+    totalDays: 80,
+    presentDays: 64,
+    upcomingDays: 0,
+    plannedAttendDays: 0,
+  });
+  assert.equal(safeProj.valid, true);
+  assert.equal(safeProj.projectedPercentage, 80);
+  assert.equal(safeProj.daysNeededFor75, 0);
+  assert.equal(safeProj.daysCanMissAt75, 5);
+
+  const needProj = calculateWhatIfProjection({
+    totalDays: 80,
+    presentDays: 50,
+    upcomingDays: 0,
+    plannedAttendDays: 0,
+  });
+  assert.equal(needProj.valid, true);
+  assert.equal(needProj.daysNeededFor75, 40); // max(0, 3*80 - 4*50) = 40
+
+  const zeroProj = calculateWhatIfProjection({
+    totalDays: 0,
+    presentDays: 0,
+    upcomingDays: 0,
+    plannedAttendDays: 0,
+  });
+  assert.equal(zeroProj.valid, true);
+  assert.equal(zeroProj.projectedPercentage, 0);
+  assert.equal(zeroProj.daysNeededFor75, 0);
+  assert.equal(zeroProj.daysCanMissAt75, 0);
+
+  assert.equal(
+    calculateWhatIfProjection({
+      totalDays: -1,
+      presentDays: 0,
+      upcomingDays: 0,
+      plannedAttendDays: 0,
+    }).valid,
+    false
+  );
+  assert.equal(
+    calculateWhatIfProjection({
+      totalDays: 10,
+      presentDays: 11,
+      upcomingDays: 0,
+      plannedAttendDays: 0,
+    }).valid,
+    false
+  );
+});
+
+test('Bunk Planner handles 75%, just below 75%, 65%, no remaining days, unreachable 75%, and discrepancies', () => {
+  // 1. Exactly 75% (P=75, T=100, S=100 -> R=0)
+  const exact75 = calculateBunkPlan({
+    presentDays: 75,
+    conductedDays: 100,
+    semesterTotalDays: 100,
+  });
+  assert.equal(exact75.valid, true);
+  assert.equal(exact75.remainingDays, 0);
+  assert.equal(exact75.bunkDays, 0);
+  assert.equal(exact75.reachable75, true);
+  assert.equal(exact75.simulatedStatus.label, 'Eligible');
+
+  // 2. Just below 75% with no remaining days (P=74, T=100, S=100 -> R=0, needed=75)
+  const justBelow75 = calculateBunkPlan({
+    presentDays: 74,
+    conductedDays: 100,
+    semesterTotalDays: 100,
+  });
+  assert.equal(justBelow75.valid, true);
+  assert.equal(justBelow75.reachable75, false);
+  assert.equal(justBelow75.bestPossiblePercentage, 74);
+  assert.equal(justBelow75.simulatedStatus.label, 'Condonation only');
+
+  // 3. Exactly 65% with no remaining days
+  const exact65 = calculateBunkPlan({
+    presentDays: 65,
+    conductedDays: 100,
+    semesterTotalDays: 100,
+  });
+  assert.equal(exact65.valid, true);
+  assert.equal(exact65.reachable75, false);
+  assert.equal(exact65.simulatedStatus.label, 'Condonation only');
+
+  // 4. Unreachable 75% with remaining days (P=40, T=80, S=100 -> R=20, max=60 < 75)
+  const unreachable = calculateBunkPlan({
+    presentDays: 40,
+    conductedDays: 80,
+    semesterTotalDays: 100,
+  });
+  assert.equal(unreachable.valid, true);
+  assert.equal(unreachable.reachable75, false);
+  assert.equal(unreachable.mustAttend, 35);
+  assert.equal(unreachable.bestPossiblePercentage, 60);
+
+  // 5. Reachable with bunk allowance (P=55, T=60, S=100 -> R=40, needed=75, bunkDays=20)
+  const reachable = calculateBunkPlan({
+    presentDays: 55,
+    conductedDays: 60,
+    semesterTotalDays: 100,
+    simulatedBunkDays: 10,
+  });
+  assert.equal(reachable.valid, true);
+  assert.equal(reachable.bunkDays, 20);
+  assert.equal(reachable.simulatedPercentage, 85);
+  assert.equal(reachable.simulatedStatus.label, 'Eligible');
+
+  // 6. Without S: safeToSkipNow = max(0, floor(4P/3) - T)
+  const noS = calculateBunkPlan({
+    presentDays: 60,
+    conductedDays: 70,
+    semesterTotalDays: null,
+  });
+  assert.equal(noS.valid, true);
+  assert.equal(noS.hasSemesterTotal, false);
+  assert.equal(noS.safeToSkipNow, 10);
+
+  // 7. Validation: S < T, P > T, T === 0
+  assert.equal(
+    calculateBunkPlan({ presentDays: 10, conductedDays: 20, semesterTotalDays: 15 }).valid,
+    false
+  );
+  assert.equal(
+    calculateBunkPlan({ presentDays: 25, conductedDays: 20, semesterTotalDays: 100 }).valid,
+    false
+  );
+  const zeroT = calculateBunkPlan({ presentDays: 0, conductedDays: 0, semesterTotalDays: null });
+  assert.equal(zeroT.valid, true);
+  assert.equal(zeroT.safeToSkipNow, 0);
+
+  // 8. Discrepancy between summary and monthly totals
+  const discrepant = calculateBunkPlan({
+    presentDays: 50,
+    conductedDays: 60,
+    semesterTotalDays: 100,
+    monthly: [{ month: 'Nov 2026', workingDays: 30, attendedDays: 20, percentage: 66.67 }],
+  });
+  assert.equal(discrepant.valid, true);
+  assert.equal(discrepant.hasDiscrepancy, true);
 });

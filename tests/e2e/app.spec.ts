@@ -1,0 +1,325 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+const FAKE_PIN = '00000-XX-000';
+
+const VIEWPORTS = [
+  { name: '320', width: 320, height: 568 },
+  { name: 'landscape', width: 667, height: 375 },
+  { name: '768', width: 768, height: 1024 },
+  { name: '1024', width: 1024, height: 768 },
+  { name: '1440', width: 1440, height: 900 },
+  { name: '2560', width: 2560, height: 1440 },
+] as const;
+
+const SCREENSHOT_DIR = path.join(process.cwd(), 'test-results', 'screenshots');
+
+function buildFakeFoundPayload() {
+  return {
+    state: 'found',
+    message: 'Mocked attendance record retrieved.',
+    record: {
+      pin: FAKE_PIN,
+      studentName: 'TEST STUDENT',
+      collegeCode: '000',
+      branchCode: 'XX',
+      scheme: 'C24',
+      semester: '4SEM',
+      overallPercentage: 82.5,
+      totalWorkingDays: 80,
+      attendedDays: 66,
+      absentDays: 14,
+      status: 'Safe (75% and above)',
+      lastUpdated: '2026-12-20 10:00',
+      monthly: [
+        { month: 'Nov 2026', workingDays: 40, attendedDays: 32, percentage: 80 },
+        { month: 'Dec 2026', workingDays: 40, attendedDays: 34, percentage: 85 },
+      ],
+      daily: [
+        { date: '2026-12-20', day: 'Sun', status: 'Holiday' },
+        { date: '2026-12-19', day: 'Sat', status: 'Present' },
+        { date: '2026-12-18', day: 'Fri', status: 'Absent' },
+      ],
+    },
+  };
+}
+
+async function assertNoOverflowOrNavOverlap(page: Page) {
+  const metrics = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const h1 = document.querySelector('h1');
+    const bottomNav = document.querySelector('nav[aria-label="Mobile Bottom Navigation"]');
+    const sideRail = document.querySelector('aside[aria-label="Tablet Navigation"]');
+    const sideBar = document.querySelector('aside[aria-label="Desktop Navigation"]');
+    const main = document.querySelector('main');
+
+    const h1Rect = h1?.getBoundingClientRect() ?? null;
+    const mainRect = main?.getBoundingClientRect() ?? null;
+    const bottomNavRect = bottomNav ? bottomNav.getBoundingClientRect() : null;
+    const sideNavRect =
+      sideRail && getComputedStyle(sideRail).display !== 'none'
+        ? sideRail.getBoundingClientRect()
+        : sideBar && getComputedStyle(sideBar).display !== 'none'
+          ? sideBar.getBoundingClientRect()
+          : null;
+
+    return {
+      scrollWidth: doc.scrollWidth,
+      clientWidth: doc.clientWidth,
+      h1Clipped: h1Rect ? h1Rect.right > doc.clientWidth + 1 || h1Rect.left < -1 : false,
+      mainUnderSideNav:
+        mainRect && sideNavRect ? mainRect.left < sideNavRect.right - 1 : false,
+      bottomNavVisible: Boolean(bottomNavRect && bottomNavRect.height > 0),
+    };
+  });
+
+  expect(metrics.scrollWidth, 'Horizontal overflow detected').toBeLessThanOrEqual(
+    metrics.clientWidth
+  );
+  expect(metrics.h1Clipped, 'Main heading is horizontally clipped').toBe(false);
+  expect(metrics.mainUnderSideNav, 'Main content overlaps side navigation').toBe(false);
+}
+
+async function setTheme(page: Page, theme: 'light' | 'dark') {
+  await page.addInitScript((t) => {
+    window.localStorage.setItem('theme', t);
+  }, theme);
+}
+
+test.beforeAll(() => {
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const vp of VIEWPORTS) {
+    test(`Responsive & layout check (${theme}, ${vp.name})`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await setTheme(page, theme);
+
+      await page.route('**/api/attendance/lookup', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(buildFakeFoundPayload()),
+        });
+      });
+
+      const browserName = testInfo.project.name;
+
+      // 1. Home
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.locator('h1')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-home-${theme}.png`),
+      });
+
+      // 2. Attendance (input state)
+      await page.goto('/attendance', { waitUntil: 'networkidle' });
+      await expect(page.locator('#poly-pin')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-attendance-${theme}.png`),
+      });
+
+      // 3. Results (mocked lookup with fake PIN)
+      await page.locator('#poly-pin').click();
+      await page.locator('#poly-pin').fill(FAKE_PIN);
+      await expect(page.locator('#poly-pin')).toHaveValue(FAKE_PIN);
+      await page.click('button[type="submit"]');
+      await expect(page.getByText('TEST STUDENT')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-results-${theme}.png`),
+      });
+
+      // 4. Estimator
+      await page.goto('/estimator', { waitUntil: 'networkidle' });
+      await expect(page.locator('#est-total')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-estimator-${theme}.png`),
+      });
+
+      // 5. Privacy
+      await page.goto('/privacy', { waitUntil: 'networkidle' });
+      await expect(page.locator('h1')).toBeVisible();
+      await assertNoOverflowOrNavOverlap(page);
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-privacy-${theme}.png`),
+      });
+    });
+  }
+}
+
+test('Interactive flows: Estimator sliders/inputs, PIN validation, API states, and Share fallback', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+
+  // 1. Estimator sliders & inputs + validation
+  await page.goto('/estimator', { waitUntil: 'networkidle' });
+  const setNumberInput = async (selector: string, val: string) => {
+    const loc = page.locator(selector);
+    await loc.click();
+    await loc.selectText();
+    await loc.pressSequentially(val);
+    await expect(loc).toHaveValue(val);
+  };
+  await setNumberInput('#est-total', '80');
+  await setNumberInput('#est-present', '64');
+  await setNumberInput('#est-upcoming', '0');
+  await setNumberInput('#est-planned', '0');
+  await expect(page.getByText('You are safe. You can miss 5 more days.')).toBeVisible();
+
+  const slider = page.getByLabel('Days present slider');
+  await slider.fill('40');
+  await slider.dispatchEvent('change');
+  await expect(page.locator('#est-present')).toHaveValue('40');
+  await expect(page.getByText(/You need \d+ more consecutive/)).toBeVisible();
+
+  await setNumberInput('#est-present', '90');
+  await expect(page.locator('main').getByRole('alert')).toContainText('cannot exceed total days');
+
+  // 2. PIN validation
+  await page.goto('/attendance', { waitUntil: 'networkidle' });
+  await page.locator('#poly-pin').click();
+  await page.locator('#poly-pin').fill('12345');
+  await expect(page.locator('#poly-pin')).toHaveValue('12345');
+  await page.click('button[type="submit"]');
+  await expect(page.locator('#pin-inline-error')).toBeVisible();
+
+  // 3. Mocked API states: not_found -> source_unavailable -> offline -> found + share fallback
+  let mode: 'not_found' | 'source_unavailable' | 'found' = 'not_found';
+  await page.route('**/api/attendance/lookup', async (route) => {
+    if (mode === 'not_found') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          state: 'not_found',
+          message: 'No attendance record found for fake PIN.',
+        }),
+      });
+      return;
+    }
+    if (mode === 'source_unavailable') {
+      await route.fulfill({
+        status: 502,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          state: 'source_unavailable',
+          message: 'Mocked source unavailable.',
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(buildFakeFoundPayload()),
+    });
+  });
+
+  await page.fill('#poly-pin', FAKE_PIN);
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('Student Record Not Found')).toBeVisible();
+
+  mode = 'source_unavailable';
+  await page.fill('#poly-pin', FAKE_PIN);
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('Attendance Source Unavailable')).toBeVisible();
+
+  // Offline state
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByText('You Are Offline')).toBeVisible();
+  await context.setOffline(false);
+
+  // Found + Share Text fallback (clipboard) with PIN hidden by default
+  mode = 'found';
+  await page.addInitScript(() => {
+    // Force clipboard fallback by removing navigator.share
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copiedText?: string }).__copiedText = text;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.goto('/attendance', { waitUntil: 'networkidle' });
+  await page.locator('#poly-pin').fill(FAKE_PIN);
+  await expect(page.locator('#poly-pin')).toHaveValue(FAKE_PIN);
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Share Text' }).click();
+  await expect(page.getByText('Summary copied to clipboard.')).toBeVisible();
+  const copied = await page.evaluate(
+    () => (window as unknown as { __copiedText?: string }).__copiedText ?? ''
+  );
+  expect(copied).toContain('00•••-XX-•••');
+  expect(copied).not.toContain(FAKE_PIN);
+});
+
+test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when daily is absent', async ({
+  page,
+}) => {
+  let includeDaily = true;
+  await page.route('**/api/attendance/lookup', async (route) => {
+    const payload = buildFakeFoundPayload();
+    if (!includeDaily) {
+      // @ts-expect-error testing totals-only payload without daily array
+      delete payload.record.daily;
+    } else {
+      payload.record.daily = [
+        { date: '2026-12-14', day: 'Mon', status: 'Present' },
+        { date: '2026-12-15', day: 'Tue', status: 'Present' },
+        { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
+        { date: '2026-12-17', day: 'Thu', status: 'Present' },
+        { date: '2026-12-18', day: 'Fri', status: 'Absent' },
+        { date: '2026-12-19', day: 'Sat', status: 'Present' },
+      ];
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(payload),
+    });
+  });
+
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/attendance', { waitUntil: 'networkidle' });
+    await page.locator('#poly-pin').click();
+    await page.locator('#poly-pin').fill(FAKE_PIN);
+    await expect(page.locator('#poly-pin')).toHaveValue(FAKE_PIN);
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+    const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
+    await expect(calendar).toBeVisible();
+    await expect(calendar.getByText('4 days present this semester')).toBeVisible();
+    await expect(calendar.getByText('Less')).toBeVisible();
+    await expect(calendar.getByText('More')).toBeVisible();
+
+    // Tap/click a square to verify interactive detail readout
+    await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
+    await expect(calendar.getByText('2026-12-18')).toBeVisible();
+
+    await assertNoOverflowOrNavOverlap(page);
+  }
+
+  // Totals-only response hides the calendar
+  includeDaily = false;
+  await page.goto('/attendance', { waitUntil: 'networkidle' });
+  await page.locator('#poly-pin').fill(FAKE_PIN);
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('TEST STUDENT')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Attendance Calendar Heatmap' })).toHaveCount(0);
+});
