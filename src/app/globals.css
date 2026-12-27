@@ -2,13 +2,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-page: #F7F8FC;
+  --bg-page: #F8FAFC;
   --bg-surface: #FFFFFF;
-  --text-primary: #172033;
-  --text-secondary: #697386;
-  --brand-primary: #2457D6;
-  --status-success: #16A37B;
-  --border-subtle: #E7EAF0;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --brand-primary: #3730A3;
+  --border-subtle: #E2E8F0;
+}
+
+.dark {
+  --bg-page: #0B1120;
+  --bg-surface: #111827;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --brand-primary: #6366F1;
+  --border-subtle: #1E293B;
 }
 
 html,

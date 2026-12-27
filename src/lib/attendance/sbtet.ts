@@ -1,4 +1,7 @@
-export const SBTET_PIN_REGEX = /^([0-9]{2})([0-9]{3})-([A-Z]{2,4})-([0-9]{3})$/;
+import { getAttendanceStatus } from './config.ts';
+import { SBTET_PIN_REGEX } from './pin.ts';
+
+export { SBTET_PIN_REGEX };
 export const SBTET_PORTAL_ATTENDANCE_URL =
   'https://sbtet.telangana.gov.in/api/api/PreExamination/getAttendanceReport';
 
@@ -109,9 +112,8 @@ export function parseSbtetRawPayload(raw: unknown): SbtetRawResponse | null {
 }
 
 export function getSbtetEligibilityStatus(percentage: number): string {
-  if (percentage >= 75) return 'Eligible (75%+)';
-  if (percentage >= 65) return 'Condonation Zone (65%–74.99%)';
-  return 'Below 65% (Detention Risk)';
+  const status = getAttendanceStatus(percentage);
+  return `${status.label} (${status.ruleText})`;
 }
 
 function roundTwo(value: number): number {
