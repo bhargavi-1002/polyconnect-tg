@@ -266,3 +266,63 @@ test('Interactive flows: Estimator sliders/inputs, PIN validation, API states, a
   expect(copied).toContain('00•••-XX-•••');
   expect(copied).not.toContain(FAKE_PIN);
 });
+
+test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when daily is absent', async ({
+  page,
+}) => {
+  let includeDaily = true;
+  await page.route('**/api/attendance/lookup', async (route) => {
+    const payload = buildFakeFoundPayload();
+    if (!includeDaily) {
+      // @ts-expect-error testing totals-only payload without daily array
+      delete payload.record.daily;
+    } else {
+      payload.record.daily = [
+        { date: '2026-12-14', day: 'Mon', status: 'Present' },
+        { date: '2026-12-15', day: 'Tue', status: 'Present' },
+        { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
+        { date: '2026-12-17', day: 'Thu', status: 'Present' },
+        { date: '2026-12-18', day: 'Fri', status: 'Absent' },
+        { date: '2026-12-19', day: 'Sat', status: 'Present' },
+      ];
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(payload),
+    });
+  });
+
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/attendance', { waitUntil: 'networkidle' });
+    await page.locator('#poly-pin').click();
+    await page.locator('#poly-pin').fill(FAKE_PIN);
+    await expect(page.locator('#poly-pin')).toHaveValue(FAKE_PIN);
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+    const calendar = page.getByRole('region', { name: 'Attendance Calendar Heatmap' });
+    await expect(calendar).toBeVisible();
+    await expect(calendar.getByText('Present Days')).toBeVisible();
+    await expect(calendar.getByText('Current Streak')).toBeVisible();
+    await expect(calendar.getByText('Longest Streak')).toBeVisible();
+    // 14, 15, (16 Holiday skipped), 17 => longest streak 3 days; 18 Absent => current streak 1 day
+    await expect(calendar.getByText('3 days')).toBeVisible();
+    await expect(calendar.getByText('1 day')).toBeVisible();
+
+    // Tap/click a square to verify interactive detail readout
+    await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
+    await expect(calendar.getByText('2026-12-18')).toBeVisible();
+
+    await assertNoOverflowOrNavOverlap(page);
+  }
+
+  // Totals-only response hides the calendar
+  includeDaily = false;
+  await page.goto('/attendance', { waitUntil: 'networkidle' });
+  await page.locator('#poly-pin').fill(FAKE_PIN);
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('TEST STUDENT')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Attendance Calendar Heatmap' })).toHaveCount(0);
+});

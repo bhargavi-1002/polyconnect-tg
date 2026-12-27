@@ -29,6 +29,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AttendanceRing } from '@/components/AttendanceRing';
 import { MonthlyChart } from '@/components/MonthlyChart';
+import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -891,52 +892,9 @@ export default function AttendancePage() {
               </section>
             )}
 
-            {/* Daily Attendance Log */}
+            {/* Daily Attendance Activity Calendar (GitHub-style) */}
             {record.daily && record.daily.length > 0 && (
-              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
-                    Daily Attendance Log
-                  </h3>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {record.daily.length} recorded days
-                  </span>
-                </div>
-                <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                  <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
-                      <tr>
-                        <th className="py-2.5 px-4 font-semibold">Date</th>
-                        <th className="py-2.5 px-4 font-semibold">Day</th>
-                        <th className="py-2.5 px-4 font-semibold text-right">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {record.daily.map((d) => (
-                        <tr key={d.date}>
-                          <td className="py-2.5 px-4 font-mono text-slate-900 dark:text-slate-100">
-                            {d.date}
-                          </td>
-                          <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">{d.day}</td>
-                          <td className="py-2.5 px-4 text-right font-semibold">
-                            <span
-                              className={
-                                d.status === 'Present'
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : d.status === 'Absent'
-                                    ? 'text-rose-600 dark:text-rose-400'
-                                    : 'text-slate-500 dark:text-slate-400'
-                              }
-                            >
-                              {d.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              <AttendanceHeatmap daily={record.daily} />
             )}
           </div>
         )}
