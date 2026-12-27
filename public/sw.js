@@ -1,8 +1,7 @@
-const CACHE_NAME = 'sbtet-connect-shell-v3';
+const CACHE_NAME = 'sbtet-connect-shell-v4';
 const SHELL_ASSETS = [
   '/',
   '/attendance',
-  '/estimator',
   '/privacy',
   '/manifest.webmanifest',
   '/icon-192.png',

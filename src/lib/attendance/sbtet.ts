@@ -1,4 +1,5 @@
 import { getAttendanceStatus } from './config.ts';
+import type { CalendarDayStatus } from './calendar-config.ts';
 import { SBTET_PIN_REGEX } from './pin.ts';
 
 export { SBTET_PIN_REGEX };
@@ -15,7 +16,7 @@ export interface MonthlyAttendanceItem {
 export interface DailyAttendanceItem {
   date: string;
   day: string;
-  status: 'Present' | 'Absent' | 'Holiday';
+  status: CalendarDayStatus;
 }
 
 export interface SubjectAttendanceItem {
@@ -170,6 +171,8 @@ export function mapSbtetToAttendanceRecord(
     const isPresent = statusCode === 'P';
     const isAbsent = statusCode === 'A';
     const isHoliday = statusCode === 'H';
+    const isWeekend = statusCode === 'W';
+    const isNoRecord = statusCode === '-' || statusCode === '';
 
     if ((isPresent || isAbsent) && row.AttendanceMonth && row.yr && row.mnt) {
       const key = `${row.yr}-${String(row.mnt).padStart(2, '0')}`;
@@ -185,12 +188,23 @@ export function mapSbtetToAttendanceRecord(
       monthBuckets.set(key, bucket);
     }
 
-    if (row.Date && (isPresent || isAbsent || isHoliday)) {
+    if (row.Date) {
       const ymd = formatDateYmd(row.Date);
+      const mappedStatus: CalendarDayStatus = isPresent
+        ? 'Present'
+        : isAbsent
+          ? 'Absent'
+          : isHoliday
+            ? 'Holiday'
+            : isWeekend
+              ? 'Weekend'
+              : isNoRecord
+                ? 'No record'
+                : 'Error';
       daily.push({
         date: ymd,
         day: formatWeekday(ymd),
-        status: isPresent ? 'Present' : isAbsent ? 'Absent' : 'Holiday',
+        status: mappedStatus,
       });
     }
   }

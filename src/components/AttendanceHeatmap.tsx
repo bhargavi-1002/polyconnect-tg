@@ -1,17 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CALENDAR_LEGEND_ORDER,
+  CALENDAR_STATUS_CONFIG,
+  type CalendarDayStatus,
+} from '@/lib/attendance/calendar-config';
 import type { DailyAttendanceItem } from '@/lib/attendance/sbtet';
-
-type CellStatus = 'Present' | 'Absent' | 'Holiday' | 'NoData';
 
 interface CalendarCell {
   date: string;
-  dayNum: number;
   dayLabel: string;
-  status: CellStatus;
+  status: CalendarDayStatus;
   inMonth: boolean;
-  level: 0 | 1 | 2 | 3 | 4;
 }
 
 interface MonthBlock {
@@ -37,54 +38,28 @@ function toYmd(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function getSquareClasses(cell: CalendarCell): string {
-  if (!cell.inMonth) {
-    return 'bg-transparent pointer-events-none text-transparent';
-  }
-  if (cell.status === 'Absent') {
-    return 'bg-[#ebedf0] dark:bg-[#161b22] border border-rose-500 text-rose-700 dark:text-rose-300 font-semibold';
-  }
-  if (cell.status === 'Present') {
-    switch (cell.level) {
-      case 1:
-        return 'bg-[#0e4429] text-white font-semibold';
-      case 2:
-        return 'bg-[#006d32] text-white font-semibold';
-      case 3:
-        return 'bg-[#26a641] text-emerald-950 font-semibold';
-      case 4:
-      default:
-        return 'bg-[#39d353] text-emerald-950 font-semibold';
-    }
-  }
-  return 'bg-[#ebedf0] dark:bg-[#161b22] text-slate-600 dark:text-[#8b949e]';
-}
-
-function formatStatusText(status: CellStatus): string {
-  switch (status) {
-    case 'Present':
-      return 'Present';
-    case 'Absent':
-      return 'Absent';
-    case 'Holiday':
-      return 'Holiday';
-    case 'NoData':
-      return 'No class / No data';
-  }
-}
-
 export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
   const [selected, setSelected] = useState<CalendarCell | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const { monthBlocks, presentCount } = useMemo(() => {
+  const { monthBlocks, statusCounts } = useMemo(() => {
     const byDate = new Map<string, DailyAttendanceItem>();
     const monthKeys = new Set<string>();
-    let totalPresent = 0;
+    const counts: Record<CalendarDayStatus, number> = {
+      Present: 0,
+      Absent: 0,
+      'Half Day Present': 0,
+      Holiday: 0,
+      Weekend: 0,
+      Error: 0,
+      'No record': 0,
+    };
 
     for (const item of daily) {
       byDate.set(item.date, item);
-      if (item.status === 'Present') totalPresent += 1;
+      if (item.status in counts) {
+        counts[item.status] += 1;
+      }
 
       const parsed = parseUtcDate(item.date);
       if (parsed) {
@@ -118,16 +93,13 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
         const ymd = toYmd(cursor);
         const item = byDate.get(ymd);
         const inMonth = cursor >= monthStart && cursor <= monthEnd;
-        const status: CellStatus = item ? item.status : 'NoData';
-        const level: 0 | 1 | 2 | 3 | 4 = status === 'Present' ? 4 : 0;
+        const status: CalendarDayStatus = item ? item.status : 'No record';
 
         currentWeek.push({
           date: ymd,
-          dayNum: cursor.getUTCDate(),
           dayLabel: item?.day || WEEKDAYS[cursor.getUTCDay()],
           status,
           inMonth,
-          level,
         });
 
         if (currentWeek.length === 7) {
@@ -151,7 +123,7 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
 
     return {
       monthBlocks: blocks,
-      presentCount: totalPresent,
+      statusCounts: counts,
     };
   }, [daily]);
 
@@ -168,22 +140,22 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
   return (
     <section aria-label="Attendance Calendar Heatmap" className="space-y-2.5">
       <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
-        {presentCount} {presentCount === 1 ? 'day' : 'days'} present this semester
+        {statusCounts.Present} {statusCounts.Present === 1 ? 'day' : 'days'} present this semester
       </h3>
 
-      <div className="rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-4">
         {/* Scrollable inside the card only */}
         <div ref={scrollRef} className="overflow-x-auto pb-1">
           <div className="inline-flex items-start min-w-full">
             {/* Mon / Wed / Fri Labels */}
             <div className="flex flex-col gap-1 pr-2 pt-6 text-[10px] font-medium text-slate-500 dark:text-[#8b949e] w-8 shrink-0">
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Mon</span>
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Wed</span>
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Fri</span>
-              <span className="h-6 leading-6" />
+              <span className="h-4 leading-4" />
+              <span className="h-4 leading-4">Mon</span>
+              <span className="h-4 leading-4" />
+              <span className="h-4 leading-4">Wed</span>
+              <span className="h-4 leading-4" />
+              <span className="h-4 leading-4">Fri</span>
+              <span className="h-4 leading-4" />
             </div>
 
             {/* Separate Month Blocks with a small gap */}
@@ -201,7 +173,7 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
                         style={{ animationDelay: `${Math.min((bIdx * 4 + wIdx) * 25, 450)}ms` }}
                       >
                         {week.map((cell) => {
-                          const statusText = formatStatusText(cell.status);
+                          const meta = CALENDAR_STATUS_CONFIG[cell.status];
                           const isSelected = selected?.date === cell.date;
                           return (
                             <button
@@ -211,14 +183,14 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
                               onClick={() => setSelected(cell)}
                               onMouseEnter={() => setSelected(cell)}
                               onFocus={() => setSelected(cell)}
-                              title={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                              aria-label={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                              className={`flex items-center justify-center h-6 w-6 rounded-[4px] text-[10px] tabular-nums transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
-                                cell
-                              )} ${isSelected ? 'ring-2 ring-slate-900 dark:ring-white' : ''}`}
-                            >
-                              {cell.inMonth ? cell.dayNum : ''}
-                            </button>
+                              title={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
+                              aria-label={`${cell.date} (${cell.dayLabel}): ${meta.label}`}
+                              className={`h-4 w-4 rounded-[3px] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                cell.inMonth
+                                  ? meta.swatchStyle
+                                  : 'bg-transparent pointer-events-none'
+                              } ${isSelected ? 'ring-2 ring-slate-900 dark:ring-white scale-110' : ''}`}
+                            />
                           );
                         })}
                       </div>
@@ -230,50 +202,46 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
           </div>
         </div>
 
-        {/* Status Readout + GitHub-style Legend */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#21262d] text-[11px]">
-          <div
-            aria-live="polite"
-            className="min-h-[20px] text-slate-600 dark:text-[#8b949e]"
-          >
-            {selected ? (
-              <span>
-                <strong className="font-mono text-slate-900 dark:text-[#e6edf3]">
-                  {selected.date}
-                </strong>{' '}
-                ({selected.dayLabel}) —{' '}
-                <strong
-                  className={
-                    selected.status === 'Present'
-                      ? 'text-emerald-600 dark:text-[#39d353]'
-                      : selected.status === 'Absent'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-slate-600 dark:text-[#8b949e]'
-                  }
-                >
-                  {formatStatusText(selected.status)}
-                </strong>
-              </span>
-            ) : (
-              <span>Tap, hover, or focus a date square to see details</span>
-            )}
-          </div>
+        {/* Selected Day Readout */}
+        <div
+          aria-live="polite"
+          className="min-h-[20px] pt-2 border-t border-slate-100 dark:border-[#21262d] text-xs text-slate-600 dark:text-[#8b949e]"
+        >
+          {selected ? (
+            <span>
+              <strong className="font-mono text-slate-900 dark:text-[#e6edf3]">
+                {selected.date}
+              </strong>{' '}
+              ({selected.dayLabel}) —{' '}
+              <strong className={CALENDAR_STATUS_CONFIG[selected.status].textClass}>
+                {CALENDAR_STATUS_CONFIG[selected.status].label}
+              </strong>
+            </span>
+          ) : (
+            <span>Tap, click, hover, or focus a square to see the date and status</span>
+          )}
+        </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 text-slate-500 dark:text-[#8b949e]">
-            <div className="inline-flex items-center gap-1">
-              <span>Less</span>
-              <span className="h-3 w-3 rounded-[2px] bg-[#ebedf0] dark:bg-[#161b22]" />
-              <span className="h-3 w-3 rounded-[2px] bg-[#0e4429]" />
-              <span className="h-3 w-3 rounded-[2px] bg-[#006d32]" />
-              <span className="h-3 w-3 rounded-[2px] bg-[#26a641]" />
-              <span className="h-3 w-3 rounded-[2px] bg-[#39d353]" />
-              <span>More</span>
-            </div>
-            <div className="inline-flex items-center gap-1">
-              <span className="h-3 w-3 rounded-[2px] bg-[#ebedf0] dark:bg-[#161b22] border border-rose-500" />
-              <span>Absent</span>
-            </div>
-          </div>
+        {/* Always-visible Legend with Full Meaning & Day Counts */}
+        <div
+          aria-label="Calendar Status Legend"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-slate-100 dark:border-[#21262d] text-[11px] text-slate-600 dark:text-[#8b949e]"
+        >
+          {CALENDAR_LEGEND_ORDER.map((statusKey) => {
+            const meta = CALENDAR_STATUS_CONFIG[statusKey];
+            const count = statusCounts[statusKey];
+            return (
+              <span key={statusKey} className="inline-flex items-center gap-1.5">
+                <span className={`h-3.5 w-3.5 rounded-[3px] shrink-0 ${meta.swatchStyle}`} />
+                <span>
+                  {meta.label}{' '}
+                  <strong className="tabular-nums text-slate-900 dark:text-[#e6edf3]">
+                    ({count})
+                  </strong>
+                </span>
+              </span>
+            );
+          })}
         </div>
       </div>
     </section>
