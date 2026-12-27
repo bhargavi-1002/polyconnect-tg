@@ -371,7 +371,7 @@ export default function AttendancePage() {
               Polytechnic PIN
             </label>
             <div className="flex flex-col md:flex-row gap-3">
-              <div className="flex-1 space-y-1.5">
+              <div className="flex-1">
                 <input
                   id="poly-pin"
                   type="text"
@@ -385,15 +385,6 @@ export default function AttendancePage() {
                   aria-describedby={inlinePinError ? 'pin-inline-error' : undefined}
                   className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600"
                 />
-                {inlinePinError && (
-                  <p
-                    id="pin-inline-error"
-                    role="alert"
-                    className="text-xs font-medium text-rose-600 dark:text-rose-400"
-                  >
-                    {inlinePinError}
-                  </p>
-                )}
               </div>
 
               {/* Sticky main CTA on mobile, inline on tablet/desktop */}
@@ -412,6 +403,16 @@ export default function AttendancePage() {
                 </button>
               </div>
             </div>
+
+            {inlinePinError && (
+              <p
+                id="pin-inline-error"
+                role="alert"
+                className="text-xs font-medium text-rose-600 dark:text-rose-400"
+              >
+                {inlinePinError}
+              </p>
+            )}
 
             {/* Opt-in Remember PIN & Clear */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
