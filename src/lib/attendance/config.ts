@@ -19,7 +19,7 @@ export function getAttendanceStatus(percentage: number): AttendanceStatusMeta {
   if (percentage >= ATTENDANCE_THRESHOLDS.safeMinPct) {
     return {
       key: 'safe',
-      label: 'On Track',
+      label: 'Eligible',
       ruleText: `${ATTENDANCE_THRESHOLDS.safeMinPct}% and above`,
       badgeClass:
         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
@@ -32,8 +32,8 @@ export function getAttendanceStatus(percentage: number): AttendanceStatusMeta {
   if (percentage >= ATTENDANCE_THRESHOLDS.condonationMinPct) {
     return {
       key: 'condonation',
-      label: 'Watch Out',
-      ruleText: `${ATTENDANCE_THRESHOLDS.condonationMinPct}% to below ${ATTENDANCE_THRESHOLDS.safeMinPct}%`,
+      label: 'Condonation only',
+      ruleText: `${ATTENDANCE_THRESHOLDS.condonationMinPct}% to below ${ATTENDANCE_THRESHOLDS.safeMinPct}% (medical grounds with a fee)`,
       badgeClass:
         'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
       textClass: 'text-amber-600 dark:text-amber-400',
@@ -44,7 +44,7 @@ export function getAttendanceStatus(percentage: number): AttendanceStatusMeta {
 
   return {
     key: 'shortage',
-    label: 'Comeback Time',
+    label: 'Not eligible',
     ruleText: `Below ${ATTENDANCE_THRESHOLDS.condonationMinPct}%`,
     badgeClass:
       'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',

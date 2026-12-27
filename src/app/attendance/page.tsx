@@ -16,7 +16,6 @@ import {
   Building2,
   BookOpen,
   Calendar,
-  TrendingUp,
   Lock,
   Share2,
   Image as ImageIcon,
@@ -31,6 +30,7 @@ import { AttendanceRing } from '@/components/AttendanceRing';
 import { MonthlyChart } from '@/components/MonthlyChart';
 import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
+import { BunkPlanner } from '@/components/BunkPlanner';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -737,29 +737,13 @@ export default function AttendancePage() {
                     {missedDays}
                   </span>
                 </div>
-
-                {/* Recovery / Safe Margin + Estimator Link */}
-                {insight && insight.valid && (
-                  <div className="sm:col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-400">
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        Attendance Outlook
-                      </div>
-                      <p className="text-sm text-slate-700 dark:text-slate-200">
-                        {verdictText}
-                      </p>
-                    </div>
-                    <Link
-                      href="/estimator"
-                      className="inline-flex min-h-[48px] items-center text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
-                    >
-                      Open Estimator →
-                    </Link>
-                  </div>
-                )}
               </div>
             </section>
+
+            {/* Bunk Planner (main feature near top of Results) */}
+            <div className="animate-reveal" style={{ animationDelay: '140ms' }}>
+              <BunkPlanner key={record.pin} record={record} />
+            </div>
 
             {/* Share Result (PIN hidden by default) */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
