@@ -151,6 +151,17 @@ test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', (
   assert.equal(needProj.valid, true);
   assert.equal(needProj.daysNeededFor75, 40); // max(0, 3*80 - 4*50) = 40
 
+  const zeroProj = calculateWhatIfProjection({
+    totalDays: 0,
+    presentDays: 0,
+    upcomingDays: 0,
+    plannedAttendDays: 0,
+  });
+  assert.equal(zeroProj.valid, true);
+  assert.equal(zeroProj.projectedPercentage, 0);
+  assert.equal(zeroProj.daysNeededFor75, 0);
+  assert.equal(zeroProj.daysCanMissAt75, 0);
+
   assert.equal(
     calculateWhatIfProjection({
       totalDays: -1,

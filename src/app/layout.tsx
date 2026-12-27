@@ -4,6 +4,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { PwaRegister } from '@/components/PwaRegister';
 import { BottomNav } from '@/components/BottomNav';
+import { SideNav } from '@/components/SideNav';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -32,8 +33,11 @@ export const metadata: Metadata = {
     title: 'SBTET Connect',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/icon-192.png',
   },
 };
 
@@ -44,10 +48,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-50 pb-16 sm:pb-0">
+      <body className="min-h-full bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-50 pb-16 md:pb-0">
         <ThemeProvider>
           <PwaRegister />
-          {children}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-indigo-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+          >
+            Skip to main content
+          </a>
+          <div className="min-h-screen flex flex-col md:flex-row">
+            <SideNav />
+            <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+          </div>
           <BottomNav />
         </ThemeProvider>
       </body>

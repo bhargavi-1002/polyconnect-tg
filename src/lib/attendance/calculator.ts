@@ -175,21 +175,6 @@ export function calculateWhatIfProjection(params: {
     };
   }
 
-  if (T === 0 && U === 0) {
-    return {
-      valid: false,
-      error: 'Enter at least 1 total day or upcoming day.',
-      currentPercentage: 0,
-      currentStatus: fallbackStatus,
-      projectedTotalDays: 0,
-      projectedPresentDays: 0,
-      projectedPercentage: 0,
-      projectedStatus: fallbackStatus,
-      daysNeededFor75: 0,
-      daysCanMissAt75: 0,
-    };
-  }
-
   if (P > T) {
     return {
       valid: false,
@@ -231,7 +216,7 @@ export function calculateWhatIfProjection(params: {
   const daysNeededFor75 = Math.max(0, 3 * projectedTotalDays - 4 * projectedPresentDays);
   const daysCanMissAt75 = Math.max(
     0,
-    Math.floor(projectedPresentDays / 0.75 - projectedTotalDays)
+    Math.floor((4 * projectedPresentDays) / 3) - projectedTotalDays
   );
 
   return {

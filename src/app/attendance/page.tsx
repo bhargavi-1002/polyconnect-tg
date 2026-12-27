@@ -23,10 +23,12 @@ import {
   Trash2,
   Eye,
   EyeOff,
+  WifiOff,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AttendanceRing } from '@/components/AttendanceRing';
+import { MonthlyChart } from '@/components/MonthlyChart';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -34,6 +36,7 @@ import {
   formatSbtetPinInput,
   PENDING_PIN_SESSION_KEY,
   SAVED_PIN_STORAGE_KEY,
+  SBTET_PIN_REGEX,
 } from '@/lib/attendance/pin';
 import { downloadAttendancePdf } from '@/lib/attendance/pdf';
 import { buildAttendanceShareText, renderAttendanceShareImage } from '@/lib/attendance/share';
@@ -42,26 +45,44 @@ const CLIENT_CACHE_TTL_MS = 60_000;
 
 export default function AttendancePage() {
   const [pin, setPin] = useState('');
+  const [pinTouched, setPinTouched] = useState(false);
   const [rememberPin, setRememberPin] = useState(false);
   const [hasSavedPin, setHasSavedPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [lookupResult, setLookupResult] = useState<AttendanceLookupResponse | null>(null);
-  const [networkError, setNetworkError] = useState<string | null>(null);
+  const [networkError, setNetworkError] = useState<{ offline: boolean; message: string } | null>(
+    null
+  );
   const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
 
-  // Share options (PIN hidden by default)
   const [includePinInShare, setIncludePinInShare] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
-  // Short-lived private in-memory cache + in-flight deduplication
   const cacheRef = useRef<Map<string, { data: AttendanceLookupResponse; ts: number; at: string }>>(
     new Map()
   );
   const inFlightPinRef = useRef<string | null>(null);
 
+  const inlinePinError = useMemo(() => {
+    if (!pinTouched || !pin.trim()) return null;
+    if (!SBTET_PIN_REGEX.test(pin.trim().toUpperCase())) {
+      return 'Expected format: DDCCC-BBB-RRR (example: 24001-CS-001).';
+    }
+    return null;
+  }, [pin, pinTouched]);
+
   const runLookup = useCallback(async (targetPin: string, bypassCache = false) => {
     const normalized = targetPin.trim().toUpperCase();
     if (!normalized || inFlightPinRef.current === normalized) return;
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setLookupResult(null);
+      setNetworkError({
+        offline: true,
+        message: 'You appear to be offline. Connect to the internet and tap Retry.',
+      });
+      return;
+    }
 
     if (!bypassCache) {
       const cached = cacheRef.current.get(normalized);
@@ -92,10 +113,14 @@ export default function AttendancePage() {
         setLastFetchedAt(timeLabel);
       }
     } catch {
+      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
       setLookupResult(null);
-      setNetworkError(
-        'Unable to reach the attendance server. Please check your internet connection and retry.'
-      );
+      setNetworkError({
+        offline: isOffline,
+        message: isOffline
+          ? 'You appear to be offline. Connect to the internet and tap Retry.'
+          : 'Unable to reach the attendance server. Please check your connection and retry.',
+      });
     } finally {
       inFlightPinRef.current = null;
       setLoading(false);
@@ -118,10 +143,11 @@ export default function AttendancePage() {
         window.sessionStorage.removeItem(PENDING_PIN_SESSION_KEY);
         const formattedPending = formatSbtetPinInput(pending);
         setPin(formattedPending);
+        setPinTouched(true);
         runLookup(formattedPending);
       }
     } catch {
-      // Ignore storage access errors
+      // Ignore storage errors
     }
   }, [runLookup]);
 
@@ -153,12 +179,17 @@ export default function AttendancePage() {
     setRememberPin(false);
     setHasSavedPin(false);
     setPin('');
+    setPinTouched(false);
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setPinTouched(true);
     const formatted = formatSbtetPinInput(pin);
     setPin(formatted);
+    if (!SBTET_PIN_REGEX.test(formatted)) {
+      return;
+    }
     if (rememberPin && formatted) {
       try {
         window.localStorage.setItem(SAVED_PIN_STORAGE_KEY, formatted);
@@ -195,8 +226,9 @@ export default function AttendancePage() {
       const totalConducted = rows.reduce((a, r) => a + r.conducted, 0);
       const totalAttended = rows.reduce((a, r) => a + r.attended, 0);
       return {
+        mode: 'subjects' as const,
         title: 'Subject-wise Attendance',
-        subtitle: 'Weighted overall attendance calculated from total attended / total conducted.',
+        subtitle: 'Weighted overall attendance from total attended / total conducted.',
         colHeader: 'Subject',
         rows,
         totalConducted,
@@ -219,6 +251,7 @@ export default function AttendancePage() {
       const totalConducted = rows.reduce((a, r) => a + r.conducted, 0);
       const totalAttended = rows.reduce((a, r) => a + r.attended, 0);
       return {
+        mode: 'monthly' as const,
         title: 'Monthly Attendance Report',
         subtitle: 'Month-wise biometric attendance returned by SBTET Telangana.',
         colHeader: 'Month',
@@ -241,6 +274,20 @@ export default function AttendancePage() {
     : 0;
 
   const statusMeta = record ? getAttendanceStatus(record.overallPercentage) : null;
+
+  const verdictText = useMemo(() => {
+    if (!record || !statusMeta) return '';
+    if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
+      return `You are safe. You can miss ${insight.canMissDays} ${insight.canMissDays === 1 ? 'class' : 'classes'}.`;
+    }
+    if (statusMeta.key === 'condonation' && insight?.valid) {
+      return `Condonation zone. Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+    }
+    if (insight?.valid) {
+      return `Attendance shortage. Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+    }
+    return statusMeta.label;
+  }, [record, statusMeta, insight]);
 
   async function handleShareText() {
     if (!record) return;
@@ -290,77 +337,99 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0B1120]">
+    <div className="min-h-screen flex flex-col">
       <Header />
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main
+        id="main-content"
+        className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6"
+      >
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
         </Link>
 
         {/* PIN Lookup Card */}
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 shadow-sm space-y-4">
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Check Your Attendance
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Enter your Polytechnic PIN to see your attendance and safety status in seconds.
+              Enter your Polytechnic PIN (example: <code className="font-mono">24001-CS-001</code>)
+              to view your live attendance status.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
             <label
               htmlFor="poly-pin"
               className="block text-xs font-semibold text-slate-800 dark:text-slate-200"
             >
               Polytechnic PIN
             </label>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                id="poly-pin"
-                type="text"
-                required
-                value={pin}
-                onChange={(e) => handlePinChange(e.target.value)}
-                placeholder="e.g., 24001-CS-001"
-                autoComplete="off"
-                className="flex-1 min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:opacity-60 text-white text-sm font-semibold px-6 py-3 transition-colors shrink-0"
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Search className="h-4 w-4" />
+            <div className="flex flex-col md:flex-row gap-3">
+              <div className="flex-1 space-y-1.5">
+                <input
+                  id="poly-pin"
+                  type="text"
+                  required
+                  value={pin}
+                  onChange={(e) => handlePinChange(e.target.value)}
+                  onBlur={() => setPinTouched(true)}
+                  placeholder="e.g., 24001-CS-001"
+                  autoComplete="off"
+                  aria-invalid={Boolean(inlinePinError)}
+                  aria-describedby={inlinePinError ? 'pin-inline-error' : undefined}
+                  className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600"
+                />
+                {inlinePinError && (
+                  <p
+                    id="pin-inline-error"
+                    role="alert"
+                    className="text-xs font-medium text-rose-600 dark:text-rose-400"
+                  >
+                    {inlinePinError}
+                  </p>
                 )}
-                Track Attendance
-              </button>
+              </div>
+
+              {/* Sticky main CTA on mobile, inline on tablet/desktop */}
+              <div className="sticky bottom-[64px] z-20 md:static">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full md:w-auto inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:opacity-60 text-white text-sm font-semibold px-6 py-3 shadow-sm transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
+                  Track Attendance
+                </button>
+              </div>
             </div>
 
             {/* Opt-in Remember PIN & Clear */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300 min-h-[36px]">
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-700 dark:text-slate-300 min-h-[48px]">
                 <input
                   type="checkbox"
                   checked={rememberPin}
                   onChange={(e) => handleRememberToggle(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-600"
+                  className="h-5 w-5 rounded border-slate-300 text-indigo-700 focus:ring-indigo-600"
                 />
-                <span>Remember my PIN on this device only</span>
+                <span>Remember my PIN on this device</span>
               </label>
 
               {hasSavedPin && (
                 <button
                   type="button"
                   onClick={handleClearSavedPin}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline min-h-[36px]"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 px-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Clear saved PIN
                 </button>
@@ -378,30 +447,38 @@ export default function AttendancePage() {
           {/* Skeleton Loading State */}
           {loading && (
             <div className="space-y-4 pt-2 animate-pulse" aria-label="Loading attendance">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800" />
-                <div className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800" />
-                <div className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800" />
-                <div className="h-20 rounded-xl bg-slate-100 dark:bg-slate-800" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                <div className="h-24 rounded-xl bg-slate-100 dark:bg-slate-800" />
               </div>
-              <div className="h-36 rounded-xl bg-slate-100 dark:bg-slate-800" />
+              <div className="h-40 rounded-xl bg-slate-100 dark:bg-slate-800" />
             </div>
           )}
 
-          {/* Network Error State */}
+          {/* Offline / Network Error State */}
           {networkError && !loading && (
-            <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs text-rose-700 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs sm:text-sm text-rose-700 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
               <div className="flex items-start gap-2.5">
-                <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                {networkError.offline ? (
+                  <WifiOff className="h-4 w-4 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                )}
                 <div>
-                  <p className="font-semibold">Connection Error</p>
-                  <p className="mt-0.5">{networkError}</p>
+                  <p className="font-semibold">
+                    {networkError.offline ? 'You Are Offline' : 'Connection Error'}
+                  </p>
+                  <p className="mt-0.5">{networkError.message}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => runLookup(pin, true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 font-semibold shrink-0"
+                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Retry
               </button>
@@ -410,7 +487,10 @@ export default function AttendancePage() {
 
           {/* Unauthorized State */}
           {lookupResult && !loading && lookupResult.state === 'unauthorized' && (
-            <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5">
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs sm:text-sm text-rose-700 dark:text-rose-300 flex items-start gap-2.5"
+            >
               <Lock className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Access Not Authorized</p>
@@ -425,7 +505,10 @@ export default function AttendancePage() {
             (lookupResult.state === 'invalid_pin' ||
               lookupResult.state === 'invalid_response' ||
               lookupResult.state === 'server_error') && (
-              <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs text-rose-700 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 p-4 text-xs sm:text-sm text-rose-700 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
                 <div className="flex items-start gap-2.5">
                   <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <div>
@@ -441,7 +524,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => runLookup(pin, true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 font-semibold shrink-0"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Retry
                   </button>
@@ -454,7 +537,10 @@ export default function AttendancePage() {
             !loading &&
             (lookupResult.state === 'not_found' ||
               lookupResult.state === 'source_unavailable') && (
-              <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/40 p-4 text-xs text-slate-900 dark:text-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/40 p-4 text-xs sm:text-sm text-slate-900 dark:text-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-1">
@@ -472,7 +558,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => runLookup(pin, true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 font-semibold shrink-0"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Retry
                   </button>
@@ -481,19 +567,19 @@ export default function AttendancePage() {
             )}
         </section>
 
-        {/* Result Dashboard */}
+        {/* Results Dashboard */}
         {record && statusMeta && !loading && (
-          <div className="space-y-6">
+          <div className="space-y-6" aria-live="polite">
             {/* Student Info + Actions */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                      <User className="h-4 w-4" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
+                      <User className="h-5 w-5" />
                     </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
                         {record.studentName || 'Polytechnic Student'}
                       </h2>
                       <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -501,12 +587,14 @@ export default function AttendancePage() {
                       </p>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold ${statusMeta.badgeClass}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}
                     >
                       {statusMeta.key === 'safe' ? (
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                      ) : (
+                      ) : statusMeta.key === 'condonation' ? (
                         <AlertTriangle className="h-3.5 w-3.5" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5" />
                       )}
                       {statusMeta.label}
                     </span>
@@ -536,12 +624,12 @@ export default function AttendancePage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => runLookup(record.pin, true)}
                     disabled={loading}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                     Refresh
@@ -549,7 +637,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => downloadAttendancePdf(record, insight)}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white px-4 py-2 text-xs font-semibold transition-colors"
+                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white px-4 py-2 text-xs font-semibold transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download PDF
@@ -558,7 +646,7 @@ export default function AttendancePage() {
               </div>
 
               {(record.lastUpdated || lastFetchedAt) && (
-                <p className="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                   {record.lastUpdated ? `SBTET Updated: ${record.lastUpdated}` : ''}
                   {record.lastUpdated && lastFetchedAt ? ' • ' : ''}
                   {lastFetchedAt ? `Retrieved at ${lastFetchedAt}` : ''}
@@ -566,87 +654,81 @@ export default function AttendancePage() {
               )}
             </section>
 
-            {/* Result Card: Ring + 3 Core Day Cards + Recovery / Can Miss */}
-            <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
-                <AttendanceRing percentage={record.overallPercentage} size={144} />
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {statusMeta.label}: {statusMeta.ruleText}
-                </p>
+            {/* Progress Ring + Verdict + Total/Present/Absent Cards */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
+                <AttendanceRing percentage={record.overallPercentage} size={156} />
+                <div className="space-y-1">
+                  <p className="text-base font-bold text-slate-900 dark:text-slate-50">
+                    {verdictText}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {statusMeta.label}: {statusMeta.ruleText}
+                  </p>
+                </div>
               </div>
 
-              <div className="lg:col-span-2 grid grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Total Working Days
                   </span>
-                  <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-2">
+                  <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-2">
                     {record.totalWorkingDays}
                   </span>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Days Present</span>
-                  <span className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Days Present
+                  </span>
+                  <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
                     {record.attendedDays}
                   </span>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Days Absent</span>
-                  <span className="text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Days Absent
+                  </span>
+                  <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
                     {missedDays}
                   </span>
                 </div>
 
-                {/* Classes you can miss / Days needed to reach 75% */}
+                {/* Recovery / Safe Margin + Estimator Link */}
                 {insight && insight.valid && (
-                  <div className="col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+                  <div className="sm:col-span-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-400">
                         <TrendingUp className="h-3.5 w-3.5" />
-                        {record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct
-                          ? 'Classes you can miss'
-                          : 'Days needed to reach 75%'}
+                        Attendance Outlook
                       </div>
                       <p className="text-sm text-slate-700 dark:text-slate-200">
-                        {record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct ? (
-                          <>
-                            You can miss up to{' '}
-                            <strong className="tabular-nums text-emerald-600 dark:text-emerald-400">
-                              {insight.canMissDays}
-                            </strong>{' '}
-                            {insight.canMissDays === 1 ? 'working day' : 'working days'} and stay at
-                            or above 75%.
-                          </>
-                        ) : (
-                          <>
-                            Attend the next{' '}
-                            <strong className="tabular-nums text-indigo-700 dark:text-indigo-400">
-                              {insight.additionalDaysNeeded}
-                            </strong>{' '}
-                            consecutive{' '}
-                            {insight.additionalDaysNeeded === 1 ? 'working day' : 'working days'} to
-                            reach 75%.
-                          </>
-                        )}
+                        {verdictText}
                       </p>
                     </div>
+                    <Link
+                      href="/estimator"
+                      className="inline-flex min-h-[48px] items-center text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
+                    >
+                      Open Estimator →
+                    </Link>
                   </div>
                 )}
               </div>
             </section>
 
-            {/* Share Result (Text or Image, PIN hidden by default) */}
+            {/* Share Result (PIN hidden by default) */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                  Share Your Attendance
+                  Share Result
                 </p>
                 <button
                   type="button"
                   onClick={() => setIncludePinInShare((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400"
                 >
                   {includePinInShare ? (
                     <>
@@ -669,7 +751,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={handleShareText}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   Share Text
@@ -677,7 +759,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={handleShareImage}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
                   Share Image
@@ -685,9 +767,9 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Detailed Report Table (Only fields returned by source) */}
+            {/* Detailed Report: Compact cards on mobile (<768px), Full Table + Chart on tablet/desktop */}
             {tableData && (
-              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
                     {tableData.title}
@@ -697,73 +779,113 @@ export default function AttendancePage() {
                   </p>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-                      <tr>
-                        <th className="py-3 px-4 font-semibold">{tableData.colHeader}</th>
-                        <th className="py-3 px-4 font-semibold text-right">Conducted</th>
-                        <th className="py-3 px-4 font-semibold text-right">Present</th>
-                        <th className="py-3 px-4 font-semibold text-right">Absent</th>
-                        <th className="py-3 px-4 font-semibold text-right">Attendance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {tableData.rows.map((row) => {
-                        const rowStatus = getAttendanceStatus(row.percentage);
-                        const barWidth = Math.max(0, Math.min(100, row.percentage));
-                        return (
-                          <tr
-                            key={row.key}
-                            className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-                          >
-                            <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">
-                              <div className="space-y-1.5">
-                                <span>{row.label}</span>
-                                <div className="h-1.5 w-full max-w-[160px] rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-500 ${rowStatus.barClass}`}
-                                    style={{ width: `${barWidth}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-slate-900 dark:text-slate-100">
-                              {row.conducted}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
-                              {row.attended}
-                            </td>
-                            <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
-                              {row.missed}
-                            </td>
-                            <td
-                              className={`py-3 px-4 text-right tabular-nums font-bold ${rowStatus.textClass}`}
+                {/* Compact Mobile Cards (< md) */}
+                <div className="md:hidden space-y-3">
+                  {tableData.rows.map((row) => {
+                    const rowStatus = getAttendanceStatus(row.percentage);
+                    const barWidth = Math.max(0, Math.min(100, row.percentage));
+                    return (
+                      <div
+                        key={row.key}
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            {row.label}
+                          </span>
+                          <span className={`text-sm font-bold tabular-nums ${rowStatus.textClass}`}>
+                            {row.percentage}%
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${rowStatus.barClass}`}
+                            style={{ width: `${barWidth}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                          <span>Present: {row.attended}</span>
+                          <span>Absent: {row.missed}</span>
+                          <span>Total: {row.conducted}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Full Chart + Table on Tablet & Desktop (md+) */}
+                <div className="hidden md:block space-y-5">
+                  {tableData.mode === 'monthly' && record.monthly && (
+                    <MonthlyChart data={record.monthly} />
+                  )}
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                        <tr>
+                          <th className="py-3 px-4 font-semibold">{tableData.colHeader}</th>
+                          <th className="py-3 px-4 font-semibold text-right">Conducted</th>
+                          <th className="py-3 px-4 font-semibold text-right">Present</th>
+                          <th className="py-3 px-4 font-semibold text-right">Absent</th>
+                          <th className="py-3 px-4 font-semibold text-right">Attendance</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                        {tableData.rows.map((row) => {
+                          const rowStatus = getAttendanceStatus(row.percentage);
+                          const barWidth = Math.max(0, Math.min(100, row.percentage));
+                          return (
+                            <tr
+                              key={row.key}
+                              className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                             >
-                              {row.percentage}%
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                    <tfoot className="bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 font-bold text-slate-900 dark:text-slate-50">
-                      <tr>
-                        <td className="py-3 px-4">Total (Weighted)</td>
-                        <td className="py-3 px-4 text-right tabular-nums">
-                          {tableData.totalConducted}
-                        </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
-                          {tableData.totalAttended}
-                        </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
-                          {tableData.totalMissed}
-                        </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-indigo-700 dark:text-indigo-400">
-                          {tableData.weightedPercentage}%
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
+                              <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">
+                                <div className="space-y-1.5">
+                                  <span>{row.label}</span>
+                                  <div className="h-1.5 w-full max-w-[160px] rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${rowStatus.barClass}`}
+                                      style={{ width: `${barWidth}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-right tabular-nums text-slate-900 dark:text-slate-100">
+                                {row.conducted}
+                              </td>
+                              <td className="py-3 px-4 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
+                                {row.attended}
+                              </td>
+                              <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
+                                {row.missed}
+                              </td>
+                              <td
+                                className={`py-3 px-4 text-right tabular-nums font-bold ${rowStatus.textClass}`}
+                              >
+                                {row.percentage}%
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot className="bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 font-bold text-slate-900 dark:text-slate-50">
+                        <tr>
+                          <td className="py-3 px-4">Total (Weighted)</td>
+                          <td className="py-3 px-4 text-right tabular-nums">
+                            {tableData.totalConducted}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                            {tableData.totalAttended}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
+                            {tableData.totalMissed}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-indigo-700 dark:text-indigo-400">
+                            {tableData.weightedPercentage}%
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
                 </div>
               </section>
             )}
