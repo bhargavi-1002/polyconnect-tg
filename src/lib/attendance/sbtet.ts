@@ -1,7 +1,4 @@
-import { getAttendanceStatus } from './config.ts';
-import { SBTET_PIN_REGEX } from './pin.ts';
-
-export { SBTET_PIN_REGEX };
+export const SBTET_PIN_REGEX = /^([0-9]{2})([0-9]{3})-([A-Z]{2,4})-([0-9]{3})$/;
 export const SBTET_PORTAL_ATTENDANCE_URL =
   'https://sbtet.telangana.gov.in/api/api/PreExamination/getAttendanceReport';
 
@@ -112,28 +109,9 @@ export function parseSbtetRawPayload(raw: unknown): SbtetRawResponse | null {
 }
 
 export function getSbtetEligibilityStatus(percentage: number): string {
-  const status = getAttendanceStatus(percentage);
-  return `${status.label} (${status.ruleText})`;
-}
-
-export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {
-  if (!record.monthly || record.monthly.length === 0) return null;
-  const monthlyWorking = record.monthly.reduce((sum, m) => sum + m.workingDays, 0);
-  const monthlyPresent = record.monthly.reduce((sum, m) => sum + m.attendedDays, 0);
-  const monthlyAbsent = Math.max(0, monthlyWorking - monthlyPresent);
-  const summaryAbsent =
-    typeof record.absentDays === 'number'
-      ? record.absentDays
-      : Math.max(0, record.totalWorkingDays - record.attendedDays);
-
-  if (
-    monthlyWorking !== record.totalWorkingDays ||
-    monthlyPresent !== record.attendedDays ||
-    monthlyAbsent !== summaryAbsent
-  ) {
-    return `Note: SBTET's overall summary reports ${record.attendedDays} present and ${summaryAbsent} absent (${record.totalWorkingDays} working days), while its date-wise log totals ${monthlyPresent} present and ${monthlyAbsent} absent (${monthlyWorking} days).`;
-  }
-  return null;
+  if (percentage >= 75) return 'Eligible (75%+)';
+  if (percentage >= 65) return 'Condonation Zone (65%–74.99%)';
+  return 'Below 65% (Detention Risk)';
 }
 
 function roundTwo(value: number): number {

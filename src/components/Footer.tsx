@@ -2,21 +2,18 @@ import Link from 'next/link';
 
 export function Footer() {
   return (
-    <footer className="bg-[#0a0a0f] py-6 px-4 sm:px-6 lg:px-10 text-xs text-[#9a9ab0]">
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+    <footer className="border-t border-[#E7EAF0] bg-white py-6 px-4 sm:px-6 text-xs text-[#697386]">
+      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
-          <Link href="/#about" className="py-1 hover:text-white transition-colors">
+          <Link href="/#about" className="hover:text-[#172033] transition-colors">
             About
           </Link>
-          <Link href="/estimator" className="py-1 hover:text-white transition-colors">
-            Estimator
-          </Link>
-          <Link href="/privacy" className="py-1 hover:text-white transition-colors">
+          <Link href="/privacy" className="hover:text-[#172033] transition-colors">
             Privacy Policy
           </Link>
-          <Link href="/privacy#contact" className="py-1 hover:text-white transition-colors">
-            Support
-          </Link>
+          <a href="mailto:support@sbtetconnect.local" className="hover:text-[#172033] transition-colors">
+            Contact
+          </a>
         </div>
         <p className="text-center sm:text-right">
           Independent companion — not an official SBTET Telangana portal. &copy;{' '}

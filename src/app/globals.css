@@ -2,43 +2,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-page: #0a0a0f;
-  --bg-card: #16161f;
-  --text-primary: #f5f5f7;
-  --text-secondary: #9a9ab0;
-  --accent-lime: #c8ff4d;
-  --accent-violet: #7c5cff;
-  --accent-pink: #ff7a9c;
+  --bg-page: #F7F8FC;
+  --bg-surface: #FFFFFF;
+  --text-primary: #172033;
+  --text-secondary: #697386;
+  --brand-primary: #2457D6;
+  --status-success: #16A37B;
+  --border-subtle: #E7EAF0;
 }
 
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
-  background-color: #0a0a0f;
-  color: #f5f5f7;
-  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
-}
-
-@keyframes fade-slide-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.animate-reveal {
-  animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-reveal {
-    animation: none !important;
-  }
   *,
   *::before,
   *::after {

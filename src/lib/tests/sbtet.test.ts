@@ -1,11 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  calculateAttendanceEstimate,
-  calculateWhatIfProjection,
-} from '../attendance/calculator.ts';
-import { getAttendanceStatus } from '../attendance/config.ts';
-import { formatSbtetPinInput, maskPin } from '../attendance/pin.ts';
+import { calculateAttendanceEstimate } from '../attendance/calculator.ts';
 import { checkAttendanceRateLimit } from '../attendance/rate-limit.ts';
 import {
   mapSbtetToAttendanceRecord,
@@ -110,7 +105,7 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.studentName, 'TEST STUDENT');
   assert.equal(mapped.overallPercentage, 75);
   assert.equal(mapped.absentDays, 1);
-  assert.equal(mapped.status, 'Eligible (75% and above)');
+  assert.equal(mapped.status, 'Eligible (75%+)');
   assert.equal(mapped.monthly?.length, 2);
   assert.equal(mapped.monthly?.[0].month, 'Nov 2026');
   assert.equal(mapped.monthly?.[0].percentage, 0);
@@ -119,65 +114,4 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.daily?.length, 5);
   assert.equal(mapped.daily?.[0].date, '2026-12-04');
   assert.equal(mapped.daily?.[0].status, 'Present');
-});
-
-test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', () => {
-  assert.equal(formatSbtetPinInput('24001cs001'), '24001-CS-001');
-  assert.equal(formatSbtetPinInput('21601ece045'), '21601-ECE-045');
-  assert.equal(maskPin('24001-CS-001'), '24•••-CS-•••');
-
-  assert.equal(getAttendanceStatus(75).label, 'Eligible');
-  assert.equal(getAttendanceStatus(74.99).label, 'Condonation only');
-  assert.equal(getAttendanceStatus(65).label, 'Condonation only');
-  assert.equal(getAttendanceStatus(64.99).label, 'Not eligible');
-
-  const safeProj = calculateWhatIfProjection({
-    totalDays: 80,
-    presentDays: 64,
-    upcomingDays: 0,
-    plannedAttendDays: 0,
-  });
-  assert.equal(safeProj.valid, true);
-  assert.equal(safeProj.projectedPercentage, 80);
-  assert.equal(safeProj.daysNeededFor75, 0);
-  assert.equal(safeProj.daysCanMissAt75, 5);
-
-  const needProj = calculateWhatIfProjection({
-    totalDays: 80,
-    presentDays: 50,
-    upcomingDays: 0,
-    plannedAttendDays: 0,
-  });
-  assert.equal(needProj.valid, true);
-  assert.equal(needProj.daysNeededFor75, 40); // max(0, 3*80 - 4*50) = 40
-
-  const zeroProj = calculateWhatIfProjection({
-    totalDays: 0,
-    presentDays: 0,
-    upcomingDays: 0,
-    plannedAttendDays: 0,
-  });
-  assert.equal(zeroProj.valid, true);
-  assert.equal(zeroProj.projectedPercentage, 0);
-  assert.equal(zeroProj.daysNeededFor75, 0);
-  assert.equal(zeroProj.daysCanMissAt75, 0);
-
-  assert.equal(
-    calculateWhatIfProjection({
-      totalDays: -1,
-      presentDays: 0,
-      upcomingDays: 0,
-      plannedAttendDays: 0,
-    }).valid,
-    false
-  );
-  assert.equal(
-    calculateWhatIfProjection({
-      totalDays: 10,
-      presentDays: 11,
-      upcomingDays: 0,
-      plannedAttendDays: 0,
-    }).valid,
-    false
-  );
 });

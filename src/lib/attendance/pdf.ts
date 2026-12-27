@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
-import type { AttendanceRecord } from './sbtet.ts';
-import type { AttendanceEstimate } from './calculator.ts';
+import type { AttendanceRecord } from '@/lib/attendance/sbtet';
+import type { AttendanceEstimate } from '@/lib/attendance/calculator';
 
 /**
  * Generates and downloads a clean PDF attendance report for the retrieved record.
