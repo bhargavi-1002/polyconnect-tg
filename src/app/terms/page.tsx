@@ -10,7 +10,7 @@ export default function TermsPage() {
         <div className="rounded-2xl border border-[#E7EAF0] bg-white p-6 sm:p-8 space-y-4">
           <h1 className="text-xl font-bold text-[#172033]">Terms &amp; Disclaimer</h1>
           <p className="text-sm text-[#697386] leading-relaxed">
-            SBTET Connect is an independent companion and is not an official SBTET Telangana or
+            My Attendance is an independent companion and is not an official SBTET Telangana or
             government website. Attendance calculations are estimates only; always verify official
             eligibility with your college or sbtet.telangana.gov.in.
           </p>

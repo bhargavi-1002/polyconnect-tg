@@ -77,7 +77,7 @@ export default function HomePage() {
         <section className="relative text-center max-w-2xl mx-auto space-y-3 animate-page-enter">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm px-3 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
-            SBTET Telangana Attendance Companion
+            For Telangana Polytechnic students
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">

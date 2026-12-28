@@ -20,7 +20,7 @@ export function downloadAttendancePdf(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('POLYCONNECT TG — Attendance Report', margin, 34);
+  doc.text('My Attendance — Attendance Report', margin, 34);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.text(
@@ -190,7 +190,7 @@ export function downloadAttendancePdf(
   doc.setFontSize(8);
   doc.setTextColor(120, 130, 145);
   doc.text(
-    'POLYCONNECT TG — Independent companion report based on retrieved attendance data.',
+    'My Attendance — For Telangana Polytechnic students (not an official SBTET Telangana portal).',
     margin,
     doc.internal.pageSize.getHeight() - 28
   );

@@ -19,7 +19,7 @@ export function Footer() {
           </div>
           <p className="text-center sm:text-right">
             Independent companion — not an official SBTET Telangana portal. &copy;{' '}
-            {new Date().getFullYear()} SBTET Connect.
+            {new Date().getFullYear()} My Attendance.
           </p>
         </div>
 

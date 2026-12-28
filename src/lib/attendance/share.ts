@@ -13,11 +13,11 @@ export function buildAttendanceShareText(
       : Math.max(0, record.totalWorkingDays - record.attendedDays);
 
   const lines = [
-    `SBTET Connect — Attendance Summary`,
+    `My Attendance — Attendance Summary`,
     options.includePin ? `PIN: ${record.pin}` : `PIN: ${maskPin(record.pin)} (hidden)`,
     `Attendance: ${record.overallPercentage}% (${status.label})`,
     `Present: ${record.attendedDays} / ${record.totalWorkingDays} days (${missed} absent)`,
-    `Checked via SBTET Connect`,
+    `Checked via My Attendance`,
   ];
   return lines.join('\n');
 }
@@ -50,11 +50,11 @@ export async function renderAttendanceShareImage(
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 28px Inter, system-ui, sans-serif';
-  ctx.fillText('SBTET Connect', 44, 50);
+  ctx.fillText('My Attendance', 44, 50);
 
   ctx.fillStyle = '#C7D2FE';
   ctx.font = '500 16px Inter, system-ui, sans-serif';
-  ctx.fillText('Telangana Polytechnic Attendance Summary', 44, 74);
+  ctx.fillText('For Telangana Polytechnic students', 44, 74);
 
   // Card container
   ctx.fillStyle = '#FFFFFF';

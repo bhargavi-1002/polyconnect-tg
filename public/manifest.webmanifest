@@ -1,7 +1,7 @@
 {
-  "name": "SBTET Connect — Attendance Companion",
-  "short_name": "SBTET Connect",
-  "description": "Fast, independent Telangana Polytechnic (SBTET) attendance tracker and estimator.",
+  "name": "My Attendance — For Telangana Polytechnic students",
+  "short_name": "My Attendance",
+  "description": "Attendance companion for Telangana Polytechnic students.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8FAFC",

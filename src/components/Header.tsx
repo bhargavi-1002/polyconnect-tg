@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Cpu } from 'lucide-react';
 import { ThemeToggleButton } from './SideNav';
+import { BrandLogo } from './BrandLogo';
 
 export function Header() {
   return (
@@ -12,12 +12,15 @@ export function Header() {
           href="/"
           className="flex items-center gap-2.5 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded-lg"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-700 dark:bg-indigo-600 text-white">
-            <Cpu className="h-4 w-4" />
+          <BrandLogo className="h-9 w-9 shrink-0 shadow-sm rounded-xl" />
+          <div className="leading-tight">
+            <span className="block text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+              My Attendance
+            </span>
+            <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+              For Telangana Polytechnic students
+            </span>
           </div>
-          <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-            SBTET Connect
-          </span>
         </Link>
 
         <ThemeToggleButton />

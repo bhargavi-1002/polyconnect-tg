@@ -12,12 +12,12 @@ export default function PrivacyPage() {
       >
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5 shadow-sm">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50">
-            Privacy Policy — SBTET Connect
+            Privacy Policy — My Attendance
           </h1>
 
           <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             <p>
-              <strong>Lookup-only PIN handling:</strong> SBTET Connect treats your Polytechnic PIN
+              <strong>Lookup-only PIN handling:</strong> My Attendance treats your Polytechnic PIN
               strictly as a lookup identifier. We never ask for or store SBTET passwords, phone
               numbers, or account logins, and we never place your PIN in page URLs.
             </p>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
               Disclaimer &amp; Official Portal
             </p>
             <p>
-              SBTET Connect is an independent companion and is not an official SBTET Telangana
+              My Attendance is an independent companion and is not an official SBTET Telangana
               portal. For official records, visit{' '}
               <a
                 href="https://sbtet.telangana.gov.in"

@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { ClipboardCheck, Cpu, Home, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ClipboardCheck, Home, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BrandLogo } from './BrandLogo';
 
 export const NAV_LINKS = [
   { href: '/', label: 'Home', icon: Home },
@@ -57,10 +58,10 @@ export function SideNav() {
         <div className="flex flex-col items-center gap-6 w-full">
           <Link
             href="/"
-            aria-label="SBTET Connect Home"
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-700 dark:bg-indigo-600 text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            aria-label="My Attendance Home"
+            className="flex h-12 w-12 items-center justify-center rounded-xl shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
-            <Cpu className="h-5 w-5" />
+            <BrandLogo className="h-11 w-11" />
           </Link>
 
           <nav className="flex flex-col items-center gap-2 w-full" aria-label="Primary">
@@ -100,15 +101,13 @@ export function SideNav() {
             href="/"
             className="flex items-center gap-3 min-h-[48px] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-700 dark:bg-indigo-600 text-white shadow-sm">
-              <Cpu className="h-5 w-5" />
-            </div>
+            <BrandLogo className="h-10 w-10 shrink-0 shadow-sm rounded-xl" />
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                SBTET Connect
+                My Attendance
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Telangana Polytechnic
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                For Telangana Polytechnic students
               </p>
             </div>
           </Link>

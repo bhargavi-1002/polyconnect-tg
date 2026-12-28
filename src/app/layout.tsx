@@ -29,14 +29,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'SBTET Connect — Telangana Polytechnic Attendance Companion',
+  title: 'My Attendance — For Telangana Polytechnic students',
   description:
-    'Check your Telangana Polytechnic (SBTET) attendance and safety status in seconds.',
+    'For Telangana Polytechnic students. Check your SBTET attendance and safety status in seconds.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'SBTET Connect',
+    title: 'My Attendance',
   },
   icons: {
     icon: [

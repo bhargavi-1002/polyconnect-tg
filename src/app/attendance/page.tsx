@@ -331,7 +331,7 @@ export default function AttendancePage() {
     const text = buildAttendanceShareText(record, { includePin: includePinInShare });
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'SBTET Connect Attendance', text });
+        await navigator.share({ title: 'My Attendance Summary', text });
         setShareFeedback('Shared!');
         return;
       }
@@ -354,7 +354,7 @@ export default function AttendancePage() {
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: 'SBTET Connect Attendance',
+          title: 'My Attendance Summary',
           files: [file],
         });
         setShareFeedback('Image shared!');
