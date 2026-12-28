@@ -466,6 +466,12 @@ test('Interactive Days Absent card, single-column full-width layout, and no over
       expect(m.sideLeft).toBe(0);
       expect(m.sideRight).toBe(240);
       expect(m.mainWidth).toBeLessThanOrEqual(1200);
+      // Desktop calendar squares should be ~40px (h-10 w-10)
+      const sqWidth = await page
+        .getByRole('region', { name: 'Attendance Calendar Heatmap' })
+        .getByRole('button', { name: /2026-12-14/ })
+        .evaluate((el) => el.getBoundingClientRect().width);
+      expect(sqWidth).toBeGreaterThanOrEqual(38);
     }
   }
 });

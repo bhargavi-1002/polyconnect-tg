@@ -313,13 +313,13 @@ export default function AttendancePage() {
   const verdictText = useMemo(() => {
     if (!record || !statusMeta) return '';
     if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
-      return `You are on track! You can miss ${insight.canMissDays} ${insight.canMissDays === 1 ? 'class' : 'classes'}.`;
-    }
-    if (statusMeta.key === 'condonation' && insight?.valid) {
-      return `Watch out — you're close! Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+      if (insight.canMissDays > 0) {
+        return `Attendance meets the required 75% threshold. Up to ${insight.canMissDays} upcoming ${insight.canMissDays === 1 ? 'day' : 'days'} may be missed while remaining eligible.`;
+      }
+      return 'Attendance meets the required 75% threshold. Attending the next class is required to stay at or above 75%.';
     }
     if (insight?.valid) {
-      return `Comeback time — you've got this! Attend ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} to reach 75%.`;
+      return `Attendance is below the required 75%. ${insight.additionalDaysNeeded} consecutive ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} of attendance ${insight.additionalDaysNeeded === 1 ? 'is' : 'are'} needed to reach it.`;
     }
     return statusMeta.label;
   }, [record, statusMeta, insight]);
@@ -727,13 +727,13 @@ export default function AttendancePage() {
 
             {/* Progress Ring + Day Cards */}
             <section
-              className="animate-reveal grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-start"
+              className="animate-reveal grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch"
               style={{ animationDelay: '80ms' }}
             >
-              <div className="lg:col-span-5 min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
+              <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
                 <AttendanceRing percentage={record.overallPercentage} size={156} />
                 <div className="space-y-1">
-                  <p className="text-base font-bold text-slate-900 dark:text-slate-50">
+                  <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-50 leading-relaxed">
                     {verdictText}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -742,9 +742,9 @@ export default function AttendancePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 min-w-0 space-y-3">
-                <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-4 items-start">
-                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2">
+              <div className="lg:col-span-7 min-w-0 flex flex-col">
+                <div className="flex-1 grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-4 items-stretch">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col items-center justify-center text-center gap-2">
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Total Working Days
                     </span>
@@ -753,7 +753,7 @@ export default function AttendancePage() {
                     </span>
                   </div>
 
-                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col items-center justify-center text-center gap-2">
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Present
                     </span>
@@ -762,7 +762,7 @@ export default function AttendancePage() {
                     </span>
                   </div>
 
-                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2.5">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col items-center justify-center text-center gap-2.5">
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Absent
                     </span>
@@ -771,7 +771,7 @@ export default function AttendancePage() {
                     </span>
 
                     {absentBreakdown && absentBreakdown.errorCount > 0 && (
-                      <div className="space-y-2.5 pt-1">
+                      <div className="w-full space-y-2.5 pt-1">
                         {absentBreakdown.matchesSummary ? (
                           <>
                             {/* Thin two-part bar: red for absent, purple for error */}
@@ -799,7 +799,7 @@ export default function AttendancePage() {
                               )}
                             </div>
 
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap justify-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => handleToggleAbsentFilter('Absent')}
@@ -836,7 +836,7 @@ export default function AttendancePage() {
                                     Recorded as an error and counted as absent in SBTET&apos;s summary. Please check with your college.
                                   </p>
                                 )}
-                                <div className="flex flex-wrap gap-1">
+                                <div className="flex flex-wrap justify-center gap-1">
                                   {(absentFilter === 'Absent'
                                     ? absentBreakdown.dailyAbsentDates
                                     : absentBreakdown.dailyErrorDates

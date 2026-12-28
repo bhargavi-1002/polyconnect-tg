@@ -209,76 +209,78 @@ export function AttendanceHeatmap({
         {presentCount} {presentCount === 1 ? 'day' : 'days'} present this semester
       </h3>
 
-      <div className="min-w-0 rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-3">
-        {/* Scrollable inside the card only */}
+      <div className="min-w-0 rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-4">
+        {/* Scrollable inside the card only; centred when narrower than card */}
         <div ref={scrollRef} className="overflow-x-auto pb-1">
-          <div className="inline-flex items-start min-w-full">
-            {/* Mon / Wed / Fri Labels */}
-            <div className="flex flex-col gap-1 pr-2 pt-6 text-[10px] font-medium text-slate-500 dark:text-[#8b949e] w-8 shrink-0">
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Mon</span>
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Wed</span>
-              <span className="h-6 leading-6" />
-              <span className="h-6 leading-6">Fri</span>
-              <span className="h-6 leading-6" />
-            </div>
+          <div className="flex w-full">
+            <div className="inline-flex items-start mx-auto">
+              {/* Mon / Wed / Fri Labels */}
+              <div className="flex flex-col gap-1.5 pr-2.5 pt-6 text-[11px] font-medium text-slate-500 dark:text-[#8b949e] w-9 shrink-0">
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10" />
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10">Mon</span>
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10" />
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10">Wed</span>
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10" />
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10">Fri</span>
+                <span className="h-7 sm:h-8 lg:h-10 leading-7 sm:leading-8 lg:leading-10" />
+              </div>
 
-            {/* Separate Month Blocks with a small gap */}
-            <div className="flex items-start gap-5">
-              {monthBlocks.map((block, bIdx) => (
-                <div key={block.key} className="space-y-1.5 shrink-0">
-                  <div className="text-[11px] font-semibold text-slate-600 dark:text-[#8b949e]">
-                    {block.label}
+              {/* Separate Month Blocks with a small gap */}
+              <div className="flex items-start gap-6">
+                {monthBlocks.map((block, bIdx) => (
+                  <div key={block.key} className="space-y-1.5 shrink-0">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-[#8b949e]">
+                      {block.label}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {block.weeks.map((week, wIdx) => (
+                        <div
+                          key={wIdx}
+                          className="flex flex-col gap-1.5 animate-reveal"
+                          style={{ animationDelay: `${Math.min((bIdx * 4 + wIdx) * 25, 450)}ms` }}
+                        >
+                          {week.map((cell) => {
+                            const statusText = formatStatusText(cell.status);
+                            const isSelected = selected?.date === cell.date;
+                            const isHighlighted =
+                              cell.inMonth &&
+                              highlightStatus !== null &&
+                              cell.status === highlightStatus;
+                            const isDimmed =
+                              cell.inMonth &&
+                              highlightStatus !== null &&
+                              cell.status !== highlightStatus;
+                            const highlightRingClass = isHighlighted
+                              ? highlightStatus === 'Error'
+                                ? 'ring-2 ring-purple-600 dark:ring-purple-400'
+                                : 'ring-2 ring-rose-600 dark:ring-rose-400'
+                              : isSelected
+                                ? 'ring-2 ring-slate-900 dark:ring-white'
+                                : '';
+                            return (
+                              <button
+                                key={cell.date}
+                                type="button"
+                                disabled={!cell.inMonth}
+                                onClick={() => setSelected(cell)}
+                                onMouseEnter={() => setSelected(cell)}
+                                onFocus={() => setSelected(cell)}
+                                title={`${cell.date} (${cell.dayLabel}): ${statusText}`}
+                                aria-label={`${cell.date} (${cell.dayLabel}): ${statusText}`}
+                                className={`flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 lg:h-10 lg:w-10 rounded-[6px] text-[11px] lg:text-xs tabular-nums transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
+                                  cell
+                                )} ${highlightRingClass} ${isDimmed ? 'opacity-35' : ''}`}
+                              >
+                                {cell.inMonth ? cell.dayNum : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex gap-1">
-                    {block.weeks.map((week, wIdx) => (
-                      <div
-                        key={wIdx}
-                        className="flex flex-col gap-1 animate-reveal"
-                        style={{ animationDelay: `${Math.min((bIdx * 4 + wIdx) * 25, 450)}ms` }}
-                      >
-                        {week.map((cell) => {
-                          const statusText = formatStatusText(cell.status);
-                          const isSelected = selected?.date === cell.date;
-                          const isHighlighted =
-                            cell.inMonth &&
-                            highlightStatus !== null &&
-                            cell.status === highlightStatus;
-                          const isDimmed =
-                            cell.inMonth &&
-                            highlightStatus !== null &&
-                            cell.status !== highlightStatus;
-                          const highlightRingClass = isHighlighted
-                            ? highlightStatus === 'Error'
-                              ? 'ring-2 ring-purple-600 dark:ring-purple-400'
-                              : 'ring-2 ring-rose-600 dark:ring-rose-400'
-                            : isSelected
-                              ? 'ring-2 ring-slate-900 dark:ring-white'
-                              : '';
-                          return (
-                            <button
-                              key={cell.date}
-                              type="button"
-                              disabled={!cell.inMonth}
-                              onClick={() => setSelected(cell)}
-                              onMouseEnter={() => setSelected(cell)}
-                              onFocus={() => setSelected(cell)}
-                              title={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                              aria-label={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                              className={`flex items-center justify-center h-6 w-6 rounded-[4px] text-[10px] tabular-nums transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
-                                cell
-                              )} ${highlightRingClass} ${isDimmed ? 'opacity-35' : ''}`}
-                            >
-                              {cell.inMonth ? cell.dayNum : ''}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>

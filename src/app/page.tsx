@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { AttendanceRing } from '@/components/AttendanceRing';
 import {
   formatSbtetPinInput,
   PENDING_PIN_SESSION_KEY,
@@ -156,43 +155,6 @@ export default function HomePage() {
                 </div>
               );
             })}
-          </div>
-        </section>
-
-        {/* Clearly Labelled Sample Preview */}
-        <section aria-label="Sample Attendance Preview" className="max-w-3xl mx-auto w-full">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Sample Result Preview
-              </span>
-              <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 px-3 py-0.5 text-xs font-semibold">
-                Sample Data — Demonstration Only
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-6">
-              <AttendanceRing percentage={82.5} size={124} animate={false} />
-
-              <div className="flex-1 w-full grid grid-cols-2 gap-3 text-xs sm:text-sm">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                  <p className="text-slate-500 dark:text-slate-400 text-xs">Total Working Days</p>
-                  <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-0.5">
-                    80
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                  <p className="text-slate-500 dark:text-slate-400 text-xs">Days Present</p>
-                  <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-0.5">
-                    66
-                  </p>
-                </div>
-                <div className="col-span-2 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 p-3.5 flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-semibold text-xs sm:text-sm">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>You are safe. You can miss 8 classes. (Sample)</span>
-                </div>
-              </div>
-            </div>
           </div>
         </section>
 
