@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTheme } from 'next-themes';
-import { BarChart3, Download, PieChart, TrendingUp } from 'lucide-react';
+import { ChartColumn, Download, PieChart, TrendingUp } from 'lucide-react';
 import type { DailyAttendanceItem, MonthlyAttendanceItem } from '@/app/api/attendance/lookup/route';
 
 type ViewMode = 'bars' | 'donut' | 'trend';
@@ -410,8 +410,8 @@ export function MonthlyChart({
   const countColor = isDark ? '#f8fafc' : '#0f172a';
   const gridStroke = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.28)';
 
-  const viewTabs: Array<{ mode: ViewMode; label: string; Icon: typeof BarChart3 }> = [
-    { mode: 'bars', label: '3D Bars', Icon: BarChart3 },
+  const viewTabs: Array<{ mode: ViewMode; label: string; Icon: typeof ChartColumn }> = [
+    { mode: 'bars', label: '3D Bars', Icon: ChartColumn },
     { mode: 'donut', label: 'Donut', Icon: PieChart },
     { mode: 'trend', label: 'Trend', Icon: TrendingUp },
   ];

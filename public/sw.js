@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-attendance-shell-v5';
+const CACHE_NAME = 'my-attendance-shell-v6';
 const SHELL_ASSETS = [
   '/',
   '/attendance',
@@ -28,8 +28,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // NEVER cache API requests or attendance responses
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  // NEVER cache API requests, attendance responses, or Next.js dev/HMR/static chunks
+  if (
+    event.request.method !== 'GET' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/_next/') ||
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1'
+  ) {
     return;
   }
 

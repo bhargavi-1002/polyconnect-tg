@@ -198,20 +198,23 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Compact Privacy Strip */}
+        {/* Compact About & Privacy Strip */}
         <ScrollReveal delayMs={60}>
           <section
             id="about"
-            aria-label="Privacy"
-            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs hover:shadow-sm transition-shadow duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+            aria-label="About and Privacy"
+            className="max-w-3xl mx-auto w-full rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/95 via-indigo-50/70 to-violet-50/95 dark:from-indigo-950/65 dark:via-slate-900/90 dark:to-violet-950/55 px-4 py-3 shadow-xs hover:shadow-sm transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
           >
-            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-              <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
+            <div className="flex flex-wrap items-center gap-2.5 text-slate-700 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 dark:bg-indigo-500 px-2 py-0.5 text-[11px] font-semibold text-white shrink-0">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                About
+              </span>
               <span>No login, no SBTET password, and attendance data is never cached.</span>
             </div>
             <Link
               href="/privacy"
-              className="group inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
+              className="group inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 hover:underline shrink-0"
             >
               <span>Privacy Policy</span>
               <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">→</span>
