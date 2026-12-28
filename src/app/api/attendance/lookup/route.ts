@@ -11,6 +11,8 @@ import {
   type SubjectAttendanceItem,
 } from '@/lib/attendance/sbtet';
 
+export const preferredRegion = 'bom1';
+
 export {
   SBTET_PIN_REGEX,
   type AttendanceLookupResponse,

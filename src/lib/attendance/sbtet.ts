@@ -384,7 +384,7 @@ export async function fetchLiveSbtetAttendance(
       return {
         state: 'source_unavailable',
         message:
-          'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
+          'Could not reach the SBTET Telangana portal right now (timeout or network error). Please try again in a moment.',
       };
     }
   }
