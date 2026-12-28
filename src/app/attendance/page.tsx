@@ -41,7 +41,6 @@ import {
 } from '@/lib/attendance/pin';
 import { downloadAttendancePdf } from '@/lib/attendance/pdf';
 import { buildAttendanceShareText, renderAttendanceShareImage } from '@/lib/attendance/share';
-import { getSummaryMonthlyNote } from '@/lib/attendance/sbtet';
 
 const CLIENT_CACHE_TTL_MS = 60_000;
 
@@ -212,11 +211,6 @@ export default function AttendancePage() {
       attendedDays: record.attendedDays,
       targetPct: ATTENDANCE_THRESHOLDS.safeMinPct,
     });
-  }, [record]);
-
-  const summaryMonthlyNote = useMemo(() => {
-    if (!record) return null;
-    return getSummaryMonthlyNote(record);
   }, [record]);
 
   const tableData = useMemo(() => {
@@ -800,15 +794,10 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Student Attendance Summary (Animated Capsule Chart) */}
+            {/* Student Attendance Summary (Animated Grouped Bar Chart) */}
             {record.monthly && record.monthly.length > 0 && (
               <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
-                <MonthlyChart
-                  key={record.pin}
-                  data={record.monthly}
-                  overallPercentage={record.overallPercentage}
-                  note={summaryMonthlyNote}
-                />
+                <MonthlyChart key={record.pin} data={record.monthly} />
               </div>
             )}
 

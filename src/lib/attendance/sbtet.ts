@@ -119,33 +119,6 @@ export function getSbtetEligibilityStatus(percentage: number): string {
   return `${status.label} (${status.ruleText})`;
 }
 
-export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {
-  if (!record.monthly || record.monthly.length === 0) return null;
-  const monthlyWorking = record.monthly.reduce((sum, m) => sum + m.workingDays, 0);
-  const monthlyPresent = record.monthly.reduce((sum, m) => sum + m.attendedDays, 0);
-  const monthlyAbsent = record.monthly.reduce(
-    (sum, m) =>
-      sum +
-      (typeof m.absentDays === 'number'
-        ? m.absentDays
-        : Math.max(0, m.workingDays - m.attendedDays)),
-    0
-  );
-  const summaryAbsent =
-    typeof record.absentDays === 'number'
-      ? record.absentDays
-      : Math.max(0, record.totalWorkingDays - record.attendedDays);
-
-  if (
-    monthlyWorking !== record.totalWorkingDays ||
-    monthlyPresent !== record.attendedDays ||
-    monthlyAbsent !== summaryAbsent
-  ) {
-    return `Note: SBTET's summary reports ${record.attendedDays} present and ${summaryAbsent} absent (${record.totalWorkingDays} working days), while the date-wise log totals ${monthlyPresent} present and ${monthlyAbsent} absent (${monthlyWorking} working days).`;
-  }
-  return null;
-}
-
 function roundTwo(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -187,9 +160,8 @@ export function mapSbtetToAttendanceRecord(
   const semesterWorkingDays = Number(summary.TotalWorkingDays);
   const semesterPercentage = Number(summary.TotalPercentage);
 
-  // Aggregate monthly & daily rows from Table1 (deduplicate by date so each day is counted once)
+  // Aggregate monthly & daily rows from Table1
   const table1 = Array.isArray(payload.Table1) ? payload.Table1 : [];
-  const seenDates = new Set<string>();
   const monthBuckets = new Map<
     string,
     {
@@ -205,25 +177,13 @@ export function mapSbtetToAttendanceRecord(
   const daily: DailyAttendanceItem[] = [];
 
   for (const row of table1) {
-    const ymd = row.Date ? formatDateYmd(row.Date) : null;
-    if (ymd) {
-      if (seenDates.has(ymd)) continue;
-      seenDates.add(ymd);
-    }
-
     const statusCode = (row.Status ?? '').trim().toUpperCase();
-    const isPresent = statusCode === 'P' || statusCode === 'PRESENT';
-    const isAbsent = !isPresent && (statusCode === 'A' || statusCode === 'AB' || statusCode === 'ABSENT');
-    const isHalf = !isPresent && !isAbsent && (statusCode === 'HD' || statusCode === 'HALF' || statusCode === 'HALF DAY');
-    const isHoliday = !isPresent && !isAbsent && !isHalf && (statusCode === 'H' || statusCode === 'HOLIDAY');
-    const isWeekend = !isPresent && !isAbsent && !isHalf && !isHoliday && (statusCode === 'W' || statusCode === 'WEEKEND');
-    const isNoRecord =
-      !isPresent &&
-      !isAbsent &&
-      !isHalf &&
-      !isHoliday &&
-      !isWeekend &&
-      (statusCode === '-' || statusCode === '' || statusCode === 'NA' || statusCode === 'N/A');
+    const isPresent = statusCode === 'P';
+    const isAbsent = statusCode === 'A';
+    const isHalf = statusCode === 'HD' || statusCode === 'HALF';
+    const isHoliday = statusCode === 'H';
+    const isWeekend = statusCode === 'W';
+    const isNoRecord = statusCode === '-' || statusCode === '';
     const isError = !isPresent && !isAbsent && !isHalf && !isHoliday && !isWeekend && !isNoRecord;
 
     if (row.AttendanceMonth && row.yr && row.mnt) {
@@ -238,22 +198,18 @@ export function mapSbtetToAttendanceRecord(
         halfPresentDays: 0,
         errorDays: 0,
       };
-      if (isPresent) {
+      if (isPresent || isAbsent || isHalf) {
         bucket.workingDays += 1;
-        bucket.attendedDays += 1;
-      } else if (isAbsent) {
-        bucket.workingDays += 1;
-        bucket.absentDays += 1;
-      } else if (isHalf) {
-        bucket.workingDays += 1;
-        bucket.halfPresentDays += 1;
-      } else if (isError) {
-        bucket.errorDays += 1;
       }
+      if (isPresent) bucket.attendedDays += 1;
+      if (isAbsent) bucket.absentDays += 1;
+      if (isHalf) bucket.halfPresentDays += 1;
+      if (isError) bucket.errorDays += 1;
       monthBuckets.set(key, bucket);
     }
 
-    if (ymd && (isPresent || isAbsent || isHoliday)) {
+    if (row.Date && (isPresent || isAbsent || isHoliday)) {
+      const ymd = formatDateYmd(row.Date);
       daily.push({
         date: ymd,
         day: formatWeekday(ymd),
@@ -262,9 +218,7 @@ export function mapSbtetToAttendanceRecord(
     }
   }
 
-  // Keep only months that actually have recorded data (hide empty future months)
   const monthly: MonthlyAttendanceItem[] = Array.from(monthBuckets.values())
-    .filter((m) => m.workingDays > 0 || m.errorDays > 0)
     .sort((a, b) => a.sortKey - b.sortKey)
     .map((m) => ({
       month: m.label,

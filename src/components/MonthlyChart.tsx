@@ -3,175 +3,75 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MonthlyAttendanceItem } from '@/app/api/attendance/lookup/route';
 
-function useCountUp(target: number, active: boolean, delayMs: number, reducedMotion: boolean) {
-  const [value, setValue] = useState(() => (reducedMotion ? target : 0));
+type SeriesKey = 'workingDays' | 'attendedDays' | 'absentDays' | 'halfPresentDays' | 'errorDays';
 
-  useEffect(() => {
-    if (!active) return;
-    if (reducedMotion) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- snap immediately under reduced motion
-      setValue(target);
-      return;
-    }
-
-    let rafId = 0;
-    const duration = 650;
-    const timer = window.setTimeout(() => {
-      const start = performance.now();
-      function frame(now: number) {
-        const progress = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        setValue(Math.round(target * eased * 10) / 10);
-        if (progress < 1) {
-          rafId = requestAnimationFrame(frame);
-        } else {
-          setValue(target);
-        }
-      }
-      rafId = requestAnimationFrame(frame);
-    }, delayMs);
-
-    return () => {
-      window.clearTimeout(timer);
-      cancelAnimationFrame(rafId);
-    };
-  }, [target, active, delayMs, reducedMotion]);
-
-  return value;
+interface SeriesConfig {
+  key: SeriesKey;
+  label: string;
+  color: string;
+  gradient: string;
 }
 
-function CapsuleBar({
-  item,
-  index,
-  maxTotal,
-  hasEntered,
-  reducedMotion,
-  isSelected,
-  hasSelection,
-  onSelect,
-}: {
-  item: MonthlyAttendanceItem;
-  index: number;
-  maxTotal: number;
-  hasEntered: boolean;
-  reducedMotion: boolean;
-  isSelected: boolean;
-  hasSelection: boolean;
-  onSelect: () => void;
-}) {
-  const delayMs = index * 120;
-  const displayPct = useCountUp(item.percentage, hasEntered, delayMs, reducedMotion);
+const SERIES: SeriesConfig[] = [
+  {
+    key: 'workingDays',
+    label: 'Working Days',
+    color: '#64748b',
+    gradient: 'linear-gradient(180deg, #94a3b8 0%, #64748b 100%)',
+  },
+  {
+    key: 'attendedDays',
+    label: 'Present',
+    color: '#4ade80',
+    gradient: 'linear-gradient(180deg, #86efac 0%, #4ade80 100%)',
+  },
+  {
+    key: 'absentDays',
+    label: 'Absent',
+    color: '#fb7185',
+    gradient: 'linear-gradient(180deg, #fda4af 0%, #fb7185 100%)',
+  },
+  {
+    key: 'halfPresentDays',
+    label: 'Half Present',
+    color: '#fbbf24',
+    gradient: 'linear-gradient(180deg, #fde68a 0%, #fbbf24 100%)',
+  },
+  {
+    key: 'errorDays',
+    label: 'Error',
+    color: '#c084fc',
+    gradient: 'linear-gradient(180deg, #d8b4fe 0%, #c084fc 100%)',
+  },
+];
 
-  const present = item.attendedDays;
-  const absent =
-    typeof item.absentDays === 'number'
-      ? item.absentDays
-      : Math.max(0, item.workingDays - item.attendedDays);
-  const half = typeof item.halfPresentDays === 'number' ? item.halfPresentDays : 0;
-  const err = typeof item.errorDays === 'number' ? item.errorDays : 0;
-  const total = present + absent + half + err;
-
-  const barHeightPct = maxTotal > 0 && total > 0 ? Math.max(12, (total / maxTotal) * 100) : 0;
-
-  const segPresent = total > 0 ? (present / total) * 100 : 0;
-  const segAbsent = total > 0 ? (absent / total) * 100 : 0;
-  const segHalf = total > 0 ? (half / total) * 100 : 0;
-  const segErr = total > 0 ? (err / total) * 100 : 0;
-
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      onFocus={onSelect}
-      aria-pressed={isSelected}
-      aria-label={`${item.month}: ${item.percentage}%, ${present} present, ${absent} absent, ${half} half present, ${err} error`}
-      className={`group flex flex-col items-center gap-3 shrink-0 focus:outline-none transition-opacity duration-300 ${
-        hasSelection && !isSelected ? 'opacity-55 hover:opacity-85' : 'opacity-100'
-      }`}
-    >
-      {/* Month Percentage Above Bar */}
-      <span className="text-lg sm:text-xl font-extrabold tabular-nums text-white tracking-tight">
-        {displayPct.toFixed(displayPct % 1 === 0 ? 0 : 1)}%
-      </span>
-
-      {/* Wide Capsule Bar (56-64px) */}
-      <div className="relative h-44 w-14 sm:w-16 flex items-end justify-center">
-        <div
-          className={`w-full rounded-[24px] overflow-hidden flex flex-col-reverse origin-bottom transition-[height,box-shadow] duration-700 ${
-            isSelected
-              ? 'ring-2 ring-white/50 shadow-[0_0_24px_rgba(74,222,128,0.28)]'
-              : 'group-hover:ring-1 group-hover:ring-white/25'
-          }`}
-          style={{
-            height: hasEntered ? `${barHeightPct}%` : '0%',
-            transitionTimingFunction: reducedMotion
-              ? 'linear'
-              : 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-            transitionDelay: reducedMotion ? '0ms' : `${delayMs}ms`,
-          }}
-        >
-          {present > 0 && (
-            <div style={{ height: `${segPresent}%`, backgroundColor: '#4ade80' }} />
-          )}
-          {absent > 0 && (
-            <div style={{ height: `${segAbsent}%`, backgroundColor: '#fb7185' }} />
-          )}
-          {half > 0 && (
-            <div style={{ height: `${segHalf}%`, backgroundColor: '#fbbf24' }} />
-          )}
-          {err > 0 && (
-            <div style={{ height: `${segErr}%`, backgroundColor: '#c084fc' }} />
-          )}
-        </div>
-      </div>
-
-      {/* Month Name Below */}
-      <span
-        className={`text-xs font-semibold transition-colors ${
-          isSelected ? 'text-white' : 'text-slate-400'
-        }`}
-      >
-        {item.month}
-      </span>
-    </button>
-  );
+function getMonthSeriesValue(item: MonthlyAttendanceItem, key: SeriesKey): number {
+  switch (key) {
+    case 'workingDays':
+      return item.workingDays;
+    case 'attendedDays':
+      return item.attendedDays;
+    case 'absentDays':
+      return typeof item.absentDays === 'number'
+        ? item.absentDays
+        : Math.max(0, item.workingDays - item.attendedDays);
+    case 'halfPresentDays':
+      return typeof item.halfPresentDays === 'number' ? item.halfPresentDays : 0;
+    case 'errorDays':
+      return typeof item.errorDays === 'number' ? item.errorDays : 0;
+  }
 }
 
-export function MonthlyChart({
-  data,
-  overallPercentage,
-  note,
-}: {
-  data: MonthlyAttendanceItem[];
-  overallPercentage?: number;
-  note?: string | null;
-}) {
+export function MonthlyChart({ data }: { data: MonthlyAttendanceItem[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [reducedMotion] = useState(() => {
+  const [hasEntered, setHasEntered] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     }
     return false;
   });
-  const [hasEntered, setHasEntered] = useState(reducedMotion);
-
-  // Filter out empty future months
-  const activeMonths = useMemo(
-    () =>
-      data.filter(
-        (m) =>
-          m.workingDays > 0 ||
-          m.attendedDays > 0 ||
-          (m.absentDays ?? 0) > 0 ||
-          (m.halfPresentDays ?? 0) > 0 ||
-          (m.errorDays ?? 0) > 0
-      ),
-    [data]
-  );
-
-  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() =>
-    activeMonths.length > 0 ? activeMonths[activeMonths.length - 1].month : ''
-  );
+  const [hiddenSeries, setHiddenSeries] = useState<Set<SeriesKey>>(new Set());
+  const [activeMonth, setActiveMonth] = useState<string | null>(null);
 
   useEffect(() => {
     if (hasEntered) return;
@@ -195,142 +95,220 @@ export function MonthlyChart({
     return () => observer.disconnect();
   }, [hasEntered]);
 
-  if (!activeMonths || activeMonths.length === 0) return null;
+  const visibleSeries = useMemo(
+    () => SERIES.filter((s) => !hiddenSeries.has(s.key)),
+    [hiddenSeries]
+  );
 
-  const selectedItem =
-    activeMonths.find((m) => m.month === selectedMonthKey) ??
-    activeMonths[activeMonths.length - 1];
+  const maxValue = useMemo(() => {
+    let max = 0;
+    for (const item of data) {
+      for (const s of visibleSeries) {
+        const val = getMonthSeriesValue(item, s.key);
+        if (val > max) max = val;
+      }
+    }
+    // Round up to a clean multiple of 5 (minimum 10 for readable grid lines)
+    return Math.max(10, Math.ceil(max / 5) * 5);
+  }, [data, visibleSeries]);
 
-  const maxTotal = activeMonths.reduce((max, m) => {
-    const t =
-      m.attendedDays +
-      (typeof m.absentDays === 'number'
-        ? m.absentDays
-        : Math.max(0, m.workingDays - m.attendedDays)) +
-      (m.halfPresentDays ?? 0) +
-      (m.errorDays ?? 0);
-    return Math.max(max, t);
-  }, 1);
+  if (!data || data.length === 0) return null;
 
-  const computedOverall =
-    typeof overallPercentage === 'number'
-      ? overallPercentage
-      : (() => {
-          const sumW = activeMonths.reduce((s, m) => s + m.workingDays, 0);
-          const sumP = activeMonths.reduce((s, m) => s + m.attendedDays, 0);
-          return sumW > 0 ? Math.round((sumP / sumW) * 10000) / 100 : 0;
-        })();
+  function toggleSeries(key: SeriesKey) {
+    setHiddenSeries((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
-  const deltaFromLast =
-    activeMonths.length >= 2
-      ? Math.round(
-          (activeMonths[activeMonths.length - 1].percentage -
-            activeMonths[activeMonths.length - 2].percentage) *
-            10
-        ) / 10
-      : null;
-
-  const selPresent = selectedItem.attendedDays;
-  const selAbsent =
-    typeof selectedItem.absentDays === 'number'
-      ? selectedItem.absentDays
-      : Math.max(0, selectedItem.workingDays - selectedItem.attendedDays);
-  const selHalf = typeof selectedItem.halfPresentDays === 'number' ? selectedItem.halfPresentDays : 0;
-  const selError = typeof selectedItem.errorDays === 'number' ? selectedItem.errorDays : 0;
+  const activeItem = activeMonth ? data.find((d) => d.month === activeMonth) ?? null : null;
+  const gridTicks = [maxValue, Math.round(maxValue * 0.75), Math.round(maxValue * 0.5), Math.round(maxValue * 0.25), 0];
 
   return (
     <section
       ref={containerRef}
       aria-label="Student Attendance Summary"
-      className="rounded-[28px] bg-[#0f1020] text-white p-5 sm:p-7 shadow-lg space-y-6"
+      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
     >
-      {/* Header: Title + Large Overall % + Change Chip */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
-            Student Attendance Summary
-          </h3>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight text-white">
-              {computedOverall}%
-            </span>
-            {deltaFromLast !== null && (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+          Student Attendance Summary
+        </h3>
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          Tap a legend item to toggle • Tap or hover a month for details
+        </span>
+      </div>
+
+      {/* Interactive Wrapping Legend */}
+      <div
+        role="group"
+        aria-label="Chart series legend"
+        className="flex flex-wrap items-center gap-2"
+      >
+        {SERIES.map((s) => {
+          const isHidden = hiddenSeries.has(s.key);
+          return (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={!isHidden}
+              onClick={() => toggleSeries(s.key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-opacity ${
+                isHidden
+                  ? 'opacity-40 border-slate-200 dark:border-slate-800 text-slate-500'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
               <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tabular-nums ${
-                  deltaFromLast >= 0
-                    ? 'bg-[#4ade80]/15 text-[#4ade80]'
-                    : 'bg-[#fb7185]/15 text-[#fb7185]'
-                }`}
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: s.color }}
+              />
+              <span>{s.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Chart Area (scrolls horizontally inside card on narrow phones) */}
+      <div className="overflow-x-auto pb-2">
+        <div className="relative min-w-max sm:min-w-full pt-5">
+          {/* Faint Y-axis Grid Lines */}
+          <div className="relative h-56 flex">
+            <div className="flex flex-col justify-between pr-3 text-[11px] tabular-nums text-slate-400 dark:text-slate-500 select-none w-9 shrink-0 text-right">
+              {gridTicks.map((tick, idx) => (
+                <span key={idx} className="leading-none -translate-y-1">
+                  {tick}
+                </span>
+              ))}
+            </div>
+
+            <div className="relative flex-1">
+              {/* Background horizontal dashed lines */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex flex-col justify-between pointer-events-none"
               >
-                {deltaFromLast >= 0 ? `+${deltaFromLast}%` : `${deltaFromLast}%`} vs last month
-              </span>
-            )}
+                {gridTicks.map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`w-full border-t ${
+                      idx === gridTicks.length - 1
+                        ? 'border-slate-200 dark:border-slate-700'
+                        : 'border-dashed border-slate-200/70 dark:border-slate-800'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* Grouped Month Columns */}
+              <div className="relative z-10 h-full flex items-end justify-around gap-3 px-2">
+                {data.map((item, monthIdx) => {
+                  const isActive = activeMonth === item.month;
+                  const delayMs = monthIdx * 70;
+
+                  return (
+                    <button
+                      key={item.month}
+                      type="button"
+                      onClick={() => setActiveMonth(item.month)}
+                      onMouseEnter={() => setActiveMonth(item.month)}
+                      onFocus={() => setActiveMonth(item.month)}
+                      aria-label={`${item.month}: ${item.workingDays} working days, ${item.attendedDays} present, ${getMonthSeriesValue(item, 'absentDays')} absent`}
+                      className={`group relative h-full min-w-[82px] sm:min-w-[92px] flex-1 flex items-end justify-center gap-1 rounded-xl px-1.5 pt-2 transition-colors focus:outline-none ${
+                        isActive ? 'bg-slate-100/70 dark:bg-slate-800/50' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
+                      }`}
+                    >
+                      {visibleSeries.map((s) => {
+                        const val = getMonthSeriesValue(item, s.key);
+                        const heightPct = val > 0 ? Math.max(4, (val / maxValue) * 100) : 0;
+
+                        return (
+                          <div
+                            key={s.key}
+                            className="relative h-full flex-1 max-w-[14px] flex flex-col justify-end items-center"
+                          >
+                            {val > 0 && (
+                              <span
+                                className={`text-[10px] font-semibold tabular-nums mb-1 transition-opacity duration-500 ${
+                                  hasEntered ? 'opacity-100' : 'opacity-0'
+                                } text-slate-700 dark:text-slate-300`}
+                                style={{ transitionDelay: `${delayMs}ms` }}
+                              >
+                                {val}
+                              </span>
+                            )}
+                            <div
+                              className="w-full rounded-t-md transition-[height] duration-[800ms] ease-out"
+                              style={{
+                                height: hasEntered ? `${heightPct}%` : '0%',
+                                background: s.gradient,
+                                transitionDelay: `${delayMs}ms`,
+                              }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Month X-Axis Labels */}
+          <div className="flex pl-9 pt-2">
+            <div className="flex-1 flex justify-around gap-3 px-2">
+              {data.map((item) => (
+                <div
+                  key={item.month}
+                  className="min-w-[82px] sm:min-w-[92px] flex-1 text-center text-[11px] font-medium text-slate-600 dark:text-slate-400"
+                >
+                  {item.month}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-        <span className="text-xs text-slate-400">Tap a month to inspect counts</span>
       </div>
 
-      {note && (
-        <p
-          role="note"
-          className="rounded-2xl bg-white/5 px-4 py-3 text-xs text-amber-200 leading-relaxed"
-        >
-          {note}
-        </p>
-      )}
-
-      {/* Capsule Bars (scrolls inside card on narrow phones) */}
-      <div className="overflow-x-auto pb-1">
-        <div className="flex items-end justify-around gap-5 sm:gap-8 min-w-max sm:min-w-full pt-2 px-2">
-          {activeMonths.map((item, idx) => (
-            <CapsuleBar
-              key={item.month}
-              item={item}
-              index={idx}
-              maxTotal={maxTotal}
-              hasEntered={hasEntered}
-              reducedMotion={reducedMotion}
-              isSelected={selectedItem.month === item.month}
-              hasSelection={Boolean(selectedItem)}
-              onSelect={() => setSelectedMonthKey(item.month)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* 4 Large Colour Tiles for Selected Month */}
+      {/* Interactive Tooltip Bar (All 5 values for tapped/hovered month) */}
       <div
         aria-live="polite"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 transition-opacity duration-300"
+        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-xs"
       >
-        <div className="rounded-2xl bg-[#4ade80] text-[#052e16] p-4 transition-all duration-300">
-          <p className="text-xs font-bold opacity-80">Present</p>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">{selPresent}</p>
-        </div>
-
-        <div className="rounded-2xl bg-[#fb7185] text-[#4c0519] p-4 transition-all duration-300">
-          <p className="text-xs font-bold opacity-80">Absent</p>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">{selAbsent}</p>
-        </div>
-
-        <div className="rounded-2xl bg-[#fbbf24] text-[#451a03] p-4 transition-all duration-300">
-          <p className="text-xs font-bold opacity-80">Half Present</p>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">{selHalf}</p>
-        </div>
-
-        <div className="rounded-2xl bg-[#c084fc] text-[#3b0764] p-4 transition-all duration-300">
-          <p className="text-xs font-bold opacity-80">Error</p>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">{selError}</p>
-        </div>
+        {activeItem ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-slate-900 dark:text-slate-50">{activeItem.month}</strong>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+              {SERIES.map((s) => (
+                <span key={s.key} className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  <span>{s.label}:</span>
+                  <strong>{getMonthSeriesValue(activeItem, s.key)}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <span className="text-slate-500 dark:text-slate-400">
+            Tap, hover, or focus any month to inspect all five values.
+          </span>
+        )}
       </div>
 
-      {/* Screen-reader text summary */}
+      {/* Screen-reader full text summary */}
       <ul className="sr-only">
-        {activeMonths.map((m) => (
-          <li key={m.month}>
-            {m.month}: {m.percentage}%, {m.attendedDays} present,{' '}
-            {typeof m.absentDays === 'number' ? m.absentDays : Math.max(0, m.workingDays - m.attendedDays)}{' '}
-            absent, {m.halfPresentDays ?? 0} half present, {m.errorDays ?? 0} error.
+        {data.map((item) => (
+          <li key={item.month}>
+            {item.month}: {item.workingDays} working days, {item.attendedDays} present,{' '}
+            {getMonthSeriesValue(item, 'absentDays')} absent,{' '}
+            {getMonthSeriesValue(item, 'halfPresentDays')} half present,{' '}
+            {getMonthSeriesValue(item, 'errorDays')} error.
           </li>
         ))}
       </ul>
