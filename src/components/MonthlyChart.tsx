@@ -480,7 +480,7 @@ export function MonthlyChart({
           </button>
 
           <div className="text-right pl-1">
-            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300">
+            <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
               {displayOverall.toFixed(1)}%
             </span>
           </div>
