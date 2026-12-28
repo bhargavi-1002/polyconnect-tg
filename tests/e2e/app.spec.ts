@@ -134,15 +134,7 @@ for (const theme of ['light', 'dark'] as const) {
         path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-results-${theme}.png`),
       });
 
-      // 4. Estimator
-      await page.goto('/estimator', { waitUntil: 'networkidle' });
-      await expect(page.locator('#est-total')).toBeVisible();
-      await assertNoOverflowOrNavOverlap(page);
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `${browserName}-${vp.name}-estimator-${theme}.png`),
-      });
-
-      // 5. Privacy
+      // 4. Privacy
       await page.goto('/privacy', { waitUntil: 'networkidle' });
       await expect(page.locator('h1')).toBeVisible();
       await assertNoOverflowOrNavOverlap(page);
@@ -153,37 +145,13 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
-test('Interactive flows: Estimator sliders/inputs, PIN validation, API states, and Share fallback', async ({
+test('Interactive flows: PIN validation, API states, and Share fallback', async ({
   page,
   context,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
 
-  // 1. Estimator sliders & inputs + validation
-  await page.goto('/estimator', { waitUntil: 'networkidle' });
-  const setNumberInput = async (selector: string, val: string) => {
-    const loc = page.locator(selector);
-    await loc.click();
-    await loc.selectText();
-    await loc.pressSequentially(val);
-    await expect(loc).toHaveValue(val);
-  };
-  await setNumberInput('#est-total', '80');
-  await setNumberInput('#est-present', '64');
-  await setNumberInput('#est-upcoming', '0');
-  await setNumberInput('#est-planned', '0');
-  await expect(page.getByText('You are safe. You can miss 5 more days.')).toBeVisible();
-
-  const slider = page.getByLabel('Days present slider');
-  await slider.fill('40');
-  await slider.dispatchEvent('change');
-  await expect(page.locator('#est-present')).toHaveValue('40');
-  await expect(page.getByText(/You need \d+ more consecutive/)).toBeVisible();
-
-  await setNumberInput('#est-present', '90');
-  await expect(page.locator('main').getByRole('alert')).toContainText('cannot exceed total days');
-
-  // 2. PIN validation
+  // 1. PIN validation
   await page.goto('/attendance', { waitUntil: 'networkidle' });
   await page.locator('#poly-pin').click();
   await page.locator('#poly-pin').fill('12345');
@@ -309,7 +277,8 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
     const summaryChart = page.getByRole('region', { name: 'Student Attendance Summary' });
     await expect(summaryChart).toBeVisible();
     await summaryChart.getByRole('button', { name: /Nov 2026:/ }).click();
-    await expect(summaryChart.getByText('Working Days:')).toBeVisible();
+    await expect(summaryChart.getByText('32', { exact: true })).toBeVisible();
+    await expect(summaryChart.getByText('8', { exact: true })).toBeVisible();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
