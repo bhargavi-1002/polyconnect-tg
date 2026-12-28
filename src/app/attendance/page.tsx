@@ -30,6 +30,7 @@ import { AttendanceRing } from '@/components/AttendanceRing';
 import { MonthlyChart } from '@/components/MonthlyChart';
 import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -726,10 +727,8 @@ export default function AttendancePage() {
             </section>
 
             {/* Progress Ring + Day Cards */}
-            <section
-              className="animate-reveal grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch"
-              style={{ animationDelay: '80ms' }}
-            >
+            <ScrollReveal delayMs={60}>
+              <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch">
               <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
                 <AttendanceRing percentage={record.overallPercentage} size={156} />
                 <div className="space-y-1">
@@ -862,21 +861,21 @@ export default function AttendancePage() {
                   </div>
                 </div>
               </div>
-            </section>
+              </section>
+            </ScrollReveal>
 
             {/* Calendar (Full Width) */}
             {record.daily && record.daily.length > 0 && (
-              <div
-                ref={calendarRef}
-                className="animate-reveal scroll-mt-6"
-                style={{ animationDelay: '140ms' }}
-              >
-                <AttendanceHeatmap daily={record.daily} highlightStatus={absentFilter} />
-              </div>
+              <ScrollReveal delayMs={60}>
+                <div ref={calendarRef} className="scroll-mt-6">
+                  <AttendanceHeatmap daily={record.daily} highlightStatus={absentFilter} />
+                </div>
+              </ScrollReveal>
             )}
 
             {/* Share Result (PIN hidden by default) */}
-            <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <ScrollReveal delayMs={60}>
+              <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                   Share Result
@@ -921,13 +920,14 @@ export default function AttendancePage() {
                   Share Image
                 </button>
               </div>
-            </section>
+              </section>
+            </ScrollReveal>
 
             {/* Student Attendance Summary (Full Width, after Share) */}
             {record.monthly && record.monthly.length > 0 && (
-              <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
+              <ScrollReveal delayMs={60}>
                 <MonthlyChart key={record.pin} data={record.monthly} daily={record.daily} />
-              </div>
+              </ScrollReveal>
             )}
 
             {/* Subject-wise Report (only if authorized college source provides subjects) */}

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, Search, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   formatSbtetPinInput,
   PENDING_PIN_SESSION_KEY,
@@ -140,25 +141,24 @@ export default function HomePage() {
               className="hidden md:block absolute top-1/2 left-12 right-12 h-px bg-slate-200 dark:bg-slate-800 -translate-y-1/2 pointer-events-none"
             />
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-              {STEPS.map((item) => {
+              {STEPS.map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <div
-                    key={item.title}
-                    className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex items-start md:flex-col md:items-center md:text-center gap-3"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        {item.desc}
-                      </p>
+                  <ScrollReveal key={item.title} delayMs={idx * 90} className="h-full">
+                    <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex items-start md:flex-col md:items-center md:text-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                          {item.desc}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -166,30 +166,32 @@ export default function HomePage() {
         </section>
 
         {/* Privacy Note & About */}
-        <section
-          id="about"
-          className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300"
-        >
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="h-5 w-5 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
-            <div className="space-y-1.5">
-              <h2 className="font-semibold text-slate-900 dark:text-slate-100">
-                About SBTET Connect &amp; Your Privacy
-              </h2>
-              <p className="leading-relaxed">
-                SBTET Connect is an independent attendance companion for Telangana Polytechnic
-                diploma students. No login, phone number, or SBTET password is required.
-                Attendance responses are never cached in public or offline storage.
-              </p>
-              <Link
-                href="/privacy"
-                className="inline-block font-semibold text-indigo-700 dark:text-indigo-400 hover:underline py-1"
-              >
-                Read Privacy Policy →
-              </Link>
+        <ScrollReveal delayMs={60}>
+          <section
+            id="about"
+            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300"
+          >
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="h-5 w-5 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
+              <div className="space-y-1.5">
+                <h2 className="font-semibold text-slate-900 dark:text-slate-100">
+                  About SBTET Connect &amp; Your Privacy
+                </h2>
+                <p className="leading-relaxed">
+                  SBTET Connect is an independent attendance companion for Telangana Polytechnic
+                  diploma students. No login, phone number, or SBTET password is required.
+                  Attendance responses are never cached in public or offline storage.
+                </p>
+                <Link
+                  href="/privacy"
+                  className="inline-block font-semibold text-indigo-700 dark:text-indigo-400 hover:underline py-1"
+                >
+                  Read Privacy Policy →
+                </Link>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </ScrollReveal>
       </main>
 
       <Footer />
