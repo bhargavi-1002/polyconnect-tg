@@ -325,6 +325,19 @@ export default function AttendancePage() {
     return statusMeta.label;
   }, [record, statusMeta, insight]);
 
+  const verdictNote = useMemo(() => {
+    if (!record || !statusMeta) return '';
+    if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
+      return insight.canMissDays > 0
+        ? "Nice work — you're safely on track!"
+        : 'Right on track — keep the streak going!';
+    }
+    if (insight?.valid) {
+      return "You've got this — stay consistent!";
+    }
+    return '';
+  }, [record, statusMeta, insight]);
+
   async function handleShareText() {
     if (!record) return;
     const text = buildAttendanceShareText(record, { includePin: includePinInShare });
@@ -731,9 +744,16 @@ export default function AttendancePage() {
               <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch">
               <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
                 <AttendanceRing percentage={record.overallPercentage} size={156} />
-                <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
-                  {verdictText}
-                </p>
+                <div className="space-y-1">
+                  {verdictNote && (
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {verdictNote}
+                    </p>
+                  )}
+                  <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
+                    {verdictText}
+                  </p>
+                </div>
               </div>
 
               <div className="lg:col-span-7 min-w-0 flex flex-col">
