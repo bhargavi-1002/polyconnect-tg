@@ -9,6 +9,7 @@ import { getAttendanceStatus } from '../attendance/config.ts';
 import { formatSbtetPinInput, maskPin } from '../attendance/pin.ts';
 import { checkAttendanceRateLimit } from '../attendance/rate-limit.ts';
 import {
+  getAbsentBreakdownNote,
   mapSbtetToAttendanceRecord,
   parseSbtetRawPayload,
 } from '../attendance/sbtet.ts';
@@ -117,9 +118,120 @@ test('SBTET mapper extracts summary, monthly, and daily attendance and handles n
   assert.equal(mapped.monthly?.[0].percentage, 0);
   assert.equal(mapped.monthly?.[1].month, 'Dec 2026');
   assert.equal(mapped.monthly?.[1].percentage, 100);
-  assert.equal(mapped.daily?.length, 5);
-  assert.equal(mapped.daily?.[0].date, '2026-12-04');
-  assert.equal(mapped.daily?.[0].status, 'Present');
+  assert.equal(mapped.daily?.length, 6);
+  assert.equal(mapped.daily?.[0].date, '2026-12-06');
+  assert.equal(mapped.daily?.[0].status, 'Weekend');
+  assert.equal(mapped.daily?.[1].date, '2026-12-04');
+  assert.equal(mapped.daily?.[1].status, 'Present');
+
+  // Error days are included in workingDays and absent breakdown note matches when sumAbsent + sumError === summaryAbsent
+  const withErrors = mapSbtetToAttendanceRecord('24001-CS-001', {
+    Table: [
+      {
+        Pin: '24001-CS-001',
+        WorkingDays: 20,
+        NumberOfDaysPresent: 12,
+        Percentage: 60,
+      },
+    ],
+    Table1: [
+      ...Array.from({ length: 12 }, (_, i) => ({
+        Date: `2026-12-${String(i + 1).padStart(2, '0')}T00:00:00`,
+        Status: 'P',
+        AttendanceMonth: 'December',
+        mnt: 12,
+        yr: 2026,
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        Date: `2026-12-${String(i + 13).padStart(2, '0')}T00:00:00`,
+        Status: 'A',
+        AttendanceMonth: 'December',
+        mnt: 12,
+        yr: 2026,
+      })),
+      ...Array.from({ length: 3 }, (_, i) => ({
+        Date: `2026-12-${String(i + 18).padStart(2, '0')}T00:00:00`,
+        Status: 'E',
+        AttendanceMonth: 'December',
+        mnt: 12,
+        yr: 2026,
+      })),
+    ],
+  });
+  assert.ok(withErrors);
+  assert.equal(withErrors.monthly?.[0].workingDays, 20);
+  assert.equal(withErrors.monthly?.[0].errorDays, 3);
+  assert.equal(
+    getAbsentBreakdownNote(withErrors),
+    '8 absent in summary = 5 absent + 3 error days'
+  );
+
+  // Half Day, Weekend, and Error mappings + non-matching & zero-error getAbsentBreakdownNote cases
+  const withHalfAndMismatch = mapSbtetToAttendanceRecord('24001-CS-001', {
+    Table: [
+      {
+        Pin: '24001-CS-001',
+        WorkingDays: 10,
+        NumberOfDaysPresent: 4,
+        Percentage: 40,
+      },
+    ],
+    Table1: [
+      { Date: '2026-12-01T00:00:00', Status: 'P', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-02T00:00:00', Status: 'HD', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-03T00:00:00', Status: 'HALF', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-04T00:00:00', Status: 'W', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+      { Date: '2026-12-05T00:00:00', Status: 'E', AttendanceMonth: 'December', mnt: 12, yr: 2026 },
+    ],
+  });
+  assert.ok(withHalfAndMismatch);
+  assert.equal(withHalfAndMismatch.monthly?.[0].halfPresentDays, 2);
+  assert.equal(withHalfAndMismatch.monthly?.[0].errorDays, 1);
+  assert.equal(withHalfAndMismatch.monthly?.[0].workingDays, 4);
+  assert.equal(withHalfAndMismatch.daily?.find((d) => d.date === '2026-12-02')?.status, 'Half Day');
+  assert.equal(withHalfAndMismatch.daily?.find((d) => d.date === '2026-12-03')?.status, 'Half Day');
+  assert.equal(withHalfAndMismatch.daily?.find((d) => d.date === '2026-12-04')?.status, 'Weekend');
+  assert.equal(withHalfAndMismatch.daily?.find((d) => d.date === '2026-12-05')?.status, 'Error');
+  // Mismatch (0 absent + 1 error != 6 summary absent) returns null
+  assert.equal(getAbsentBreakdownNote(withHalfAndMismatch), null);
+  // Zero error days returns null
+  assert.equal(getAbsentBreakdownNote(mapped), null);
+
+  // Verify each month's present + absent + halfPresent + error === workingDays, and monthly sums match summary
+  for (const m of mapped.monthly ?? []) {
+    assert.equal(
+      m.attendedDays + (m.absentDays ?? 0) + (m.halfPresentDays ?? 0) + (m.errorDays ?? 0),
+      m.workingDays
+    );
+  }
+  const sumWorking = (mapped.monthly ?? []).reduce((a, m) => a + m.workingDays, 0);
+  const sumPresent = (mapped.monthly ?? []).reduce((a, m) => a + m.attendedDays, 0);
+  const sumAbsentAndError = (mapped.monthly ?? []).reduce(
+    (a, m) => a + (m.absentDays ?? 0) + (m.errorDays ?? 0),
+    0
+  );
+  assert.equal(sumWorking, mapped.totalWorkingDays);
+  assert.equal(sumPresent, mapped.attendedDays);
+  assert.equal(sumAbsentAndError, mapped.absentDays);
+
+  for (const m of withErrors.monthly ?? []) {
+    assert.equal(
+      m.attendedDays + (m.absentDays ?? 0) + (m.halfPresentDays ?? 0) + (m.errorDays ?? 0),
+      m.workingDays
+    );
+  }
+  assert.equal(
+    (withErrors.monthly ?? []).reduce((a, m) => a + m.workingDays, 0),
+    withErrors.totalWorkingDays
+  );
+  assert.equal(
+    (withErrors.monthly ?? []).reduce((a, m) => a + m.attendedDays, 0),
+    withErrors.attendedDays
+  );
+  assert.equal(
+    (withErrors.monthly ?? []).reduce((a, m) => a + (m.absentDays ?? 0) + (m.errorDays ?? 0), 0),
+    withErrors.absentDays
+  );
 });
 
 test('PIN auto-formatting, masking, config thresholds, and What-If Estimator', () => {

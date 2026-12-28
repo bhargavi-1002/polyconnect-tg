@@ -18,7 +18,7 @@ export interface MonthlyAttendanceItem {
 export interface DailyAttendanceItem {
   date: string;
   day: string;
-  status: 'Present' | 'Absent' | 'Holiday';
+  status: 'Present' | 'Absent' | 'Half Day' | 'Holiday' | 'Weekend' | 'Error';
 }
 
 export interface SubjectAttendanceItem {
@@ -217,16 +217,28 @@ export function mapSbtetToAttendanceRecord(
         bucket.workingDays += 1;
         bucket.halfPresentDays += 1;
       } else if (isError) {
+        bucket.workingDays += 1;
         bucket.errorDays += 1;
       }
       monthBuckets.set(key, bucket);
     }
 
-    if (ymd && (isPresent || isAbsent || isHoliday)) {
+    if (ymd && (isPresent || isAbsent || isHalf || isHoliday || isWeekend || isError)) {
+      const dailyStatus: DailyAttendanceItem['status'] = isPresent
+        ? 'Present'
+        : isAbsent
+          ? 'Absent'
+          : isHalf
+            ? 'Half Day'
+            : isHoliday
+              ? 'Holiday'
+              : isWeekend
+                ? 'Weekend'
+                : 'Error';
       daily.push({
         date: ymd,
         day: formatWeekday(ymd),
-        status: isPresent ? 'Present' : isAbsent ? 'Absent' : 'Holiday',
+        status: dailyStatus,
       });
     }
   }
@@ -280,83 +292,130 @@ export function mapSbtetToAttendanceRecord(
 export async function fetchLiveSbtetAttendance(
   normalizedPin: string
 ): Promise<AttendanceLookupResponse> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const url = `${SBTET_PORTAL_ATTENDANCE_URL}?Pin=${encodeURIComponent(normalizedPin)}`;
 
-  try {
-    const url = `${SBTET_PORTAL_ATTENDANCE_URL}?Pin=${encodeURIComponent(normalizedPin)}`;
-    const upstream = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json, text/plain, */*',
-        'User-Agent': 'PolyConnectTG/1.0',
-      },
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const startedAt = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const logFailure = (failureType: string) => {
+      console.warn(
+        `[attendance-lookup] failure=${failureType} attempt=${attempt} durationMs=${Date.now() - startedAt}`
+      );
+    };
 
-    if (upstream.status === 401 || upstream.status === 403) {
+    try {
+      const upstream = await fetch(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          'User-Agent': 'PolyConnectTG/1.0',
+        },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (upstream.status === 401 || upstream.status === 403) {
+        logFailure(`http_${upstream.status}`);
+        return {
+          state: 'unauthorized',
+          message: 'Access to the attendance record is not authorized for this request.',
+        };
+      }
+
+      if (upstream.status === 404) {
+        logFailure('http_404');
+        return {
+          state: 'not_found',
+          message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
+        };
+      }
+
+      if (!upstream.ok) {
+        logFailure(`http_${upstream.status}`);
+        return {
+          state: 'source_unavailable',
+          message: `SBTET Telangana portal returned HTTP ${upstream.status}. Please try again in a moment.`,
+        };
+      }
+
+      const rawText = await upstream.text();
+      let jsonPayload: unknown;
+      try {
+        jsonPayload = JSON.parse(rawText);
+      } catch {
+        logFailure('invalid_json');
+        return {
+          state: 'invalid_response',
+          message: 'Received an unexpected non-JSON response from SBTET Telangana.',
+        };
+      }
+
+      const parsed = parseSbtetRawPayload(jsonPayload);
+      if (!parsed) {
+        logFailure('invalid_response');
+        return {
+          state: 'invalid_response',
+          message: 'Received an invalid attendance structure from SBTET Telangana.',
+        };
+      }
+
+      const record = mapSbtetToAttendanceRecord(normalizedPin, parsed);
+      if (!record) {
+        return {
+          state: 'not_found',
+          message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
+        };
+      }
+
       return {
-        state: 'unauthorized',
-        message: 'Access to the attendance record is not authorized for this request.',
+        state: 'found',
+        message: 'Live attendance record retrieved from SBTET Telangana.',
+        record,
       };
-    }
-
-    if (upstream.status === 404) {
-      return {
-        state: 'not_found',
-        message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
-      };
-    }
-
-    if (!upstream.ok) {
+    } catch (err) {
+      clearTimeout(timer);
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      logFailure(isTimeout ? 'timeout' : 'connection_error');
+      if (attempt < 2) {
+        continue;
+      }
       return {
         state: 'source_unavailable',
-        message: `SBTET Telangana portal returned HTTP ${upstream.status}. Please try again in a moment.`,
+        message:
+          'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
       };
     }
-
-    const rawText = await upstream.text();
-    let jsonPayload: unknown;
-    try {
-      jsonPayload = JSON.parse(rawText);
-    } catch {
-      return {
-        state: 'invalid_response',
-        message: 'Received an unexpected non-JSON response from SBTET Telangana.',
-      };
-    }
-
-    const parsed = parseSbtetRawPayload(jsonPayload);
-    if (!parsed) {
-      return {
-        state: 'invalid_response',
-        message: 'Received an invalid attendance structure from SBTET Telangana.',
-      };
-    }
-
-    const record = mapSbtetToAttendanceRecord(normalizedPin, parsed);
-    if (!record) {
-      return {
-        state: 'not_found',
-        message: 'No attendance record was found on SBTET Telangana for this Polytechnic PIN.',
-      };
-    }
-
-    return {
-      state: 'found',
-      message: 'Live attendance record retrieved from SBTET Telangana.',
-      record,
-    };
-  } catch {
-    clearTimeout(timer);
-    return {
-      state: 'source_unavailable',
-      message:
-        'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
-    };
   }
+
+  return {
+    state: 'source_unavailable',
+    message:
+      'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
+  };
+}
+
+export function getAbsentBreakdownNote(record: AttendanceRecord): string | null {
+  if (!record.monthly || record.monthly.length === 0) return null;
+  const summaryAbsent =
+    typeof record.absentDays === 'number'
+      ? record.absentDays
+      : Math.max(0, record.totalWorkingDays - record.attendedDays);
+  const sumAbsent = record.monthly.reduce(
+    (acc, m) => acc + (typeof m.absentDays === 'number' ? m.absentDays : 0),
+    0
+  );
+  const sumError = record.monthly.reduce(
+    (acc, m) => acc + (typeof m.errorDays === 'number' ? m.errorDays : 0),
+    0
+  );
+  if (sumError > 0 && sumAbsent + sumError === summaryAbsent) {
+    return `${summaryAbsent} absent in summary = ${sumAbsent} absent + ${sumError} error ${
+      sumError === 1 ? 'day' : 'days'
+    }`;
+  }
+  return null;
 }
 
 export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {

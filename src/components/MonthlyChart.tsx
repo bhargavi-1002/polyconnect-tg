@@ -62,7 +62,13 @@ function getMonthSeriesValue(item: MonthlyAttendanceItem, key: SeriesKey): numbe
   }
 }
 
-export function MonthlyChart({ data }: { data: MonthlyAttendanceItem[] }) {
+export function MonthlyChart({
+  data,
+  absentNote,
+}: {
+  data: MonthlyAttendanceItem[];
+  absentNote?: string | null;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hasEntered, setHasEntered] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -130,7 +136,7 @@ export function MonthlyChart({ data }: { data: MonthlyAttendanceItem[] }) {
     <section
       ref={containerRef}
       aria-label="Student Attendance Summary"
-      className="h-full flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
+      className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
@@ -300,6 +306,12 @@ export function MonthlyChart({ data }: { data: MonthlyAttendanceItem[] }) {
           </span>
         )}
       </div>
+
+      {absentNote && (
+        <p className="text-xs font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900/60 rounded-xl px-3.5 py-2.5">
+          {absentNote}
+        </p>
+      )}
 
       {/* Screen-reader full text summary */}
       <ul className="sr-only">

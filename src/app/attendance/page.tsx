@@ -42,8 +42,6 @@ import {
 import { downloadAttendancePdf } from '@/lib/attendance/pdf';
 import { buildAttendanceShareText, renderAttendanceShareImage } from '@/lib/attendance/share';
 
-const CLIENT_CACHE_TTL_MS = 60_000;
-
 export default function AttendancePage() {
   const [pin, setPin] = useState('');
   const [pinTouched, setPinTouched] = useState(false);
@@ -58,10 +56,9 @@ export default function AttendancePage() {
 
   const [includePinInShare, setIncludePinInShare] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [absentFilter, setAbsentFilter] = useState<'Absent' | 'Error' | null>(null);
 
-  const cacheRef = useRef<Map<string, { data: AttendanceLookupResponse; ts: number; at: string }>>(
-    new Map()
-  );
+  const calendarRef = useRef<HTMLDivElement | null>(null);
   const inFlightPinRef = useRef<string | null>(null);
 
   const inlinePinError = useMemo(() => {
@@ -72,7 +69,7 @@ export default function AttendancePage() {
     return null;
   }, [pin, pinTouched]);
 
-  const runLookup = useCallback(async (targetPin: string, bypassCache = false) => {
+  const runLookup = useCallback(async (targetPin: string) => {
     const normalized = targetPin.trim().toUpperCase();
     if (!normalized || inFlightPinRef.current === normalized) return;
 
@@ -85,20 +82,11 @@ export default function AttendancePage() {
       return;
     }
 
-    if (!bypassCache) {
-      const cached = cacheRef.current.get(normalized);
-      if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
-        setNetworkError(null);
-        setLookupResult(cached.data);
-        setLastFetchedAt(cached.at);
-        return;
-      }
-    }
-
     inFlightPinRef.current = normalized;
     setLoading(true);
     setNetworkError(null);
     setShareFeedback(null);
+    setAbsentFilter(null);
 
     try {
       const res = await fetch('/api/attendance/lookup', {
@@ -110,7 +98,6 @@ export default function AttendancePage() {
       setLookupResult(data);
       const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (data.state === 'found') {
-        cacheRef.current.set(normalized, { data, ts: Date.now(), at: timeLabel });
         setLastFetchedAt(timeLabel);
       }
     } catch {
@@ -276,6 +263,53 @@ export default function AttendancePage() {
 
   const statusMeta = record ? getAttendanceStatus(record.overallPercentage) : null;
 
+  const absentBreakdown = useMemo(() => {
+    if (!record) return null;
+    const dailyAbsentDates = (record.daily ?? [])
+      .filter((d) => d.status === 'Absent')
+      .map((d) => d.date);
+    const dailyErrorDates = (record.daily ?? [])
+      .filter((d) => d.status === 'Error')
+      .map((d) => d.date);
+    const absentCount =
+      record.monthly && record.monthly.length > 0
+        ? record.monthly.reduce(
+            (acc, m) => acc + (typeof m.absentDays === 'number' ? m.absentDays : 0),
+            0
+          )
+        : dailyAbsentDates.length;
+    const errorCount =
+      record.monthly && record.monthly.length > 0
+        ? record.monthly.reduce(
+            (acc, m) => acc + (typeof m.errorDays === 'number' ? m.errorDays : 0),
+            0
+          )
+        : dailyErrorDates.length;
+    return {
+      absentCount,
+      errorCount,
+      dailyAbsentDates,
+      dailyErrorDates,
+      matchesSummary: absentCount + errorCount === missedDays,
+    };
+  }, [record, missedDays]);
+
+  function handleToggleAbsentFilter(kind: 'Absent' | 'Error') {
+    setAbsentFilter((prev) => {
+      const next = prev === kind ? null : kind;
+      if (next && calendarRef.current) {
+        const reduced =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        calendarRef.current.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
+      }
+      return next;
+    });
+  }
+
   const verdictText = useMemo(() => {
     if (!record || !statusMeta) return '';
     if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
@@ -343,7 +377,7 @@ export default function AttendancePage() {
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:p-8 py-6 space-y-6"
+        className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6"
       >
         <Link
           href="/"
@@ -352,28 +386,8 @@ export default function AttendancePage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
         </Link>
 
-        {record && statusMeta && !loading && (
-          <ConfettiBurst
-            active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
-          />
-        )}
-
-        <div
-          className={
-            record && statusMeta && !loading
-              ? 'grid grid-cols-1 md:grid-cols-2 min-[1200px]:grid-cols-12 gap-6 items-stretch'
-              : 'max-w-2xl mx-auto w-full'
-          }
-          aria-live={record && statusMeta && !loading ? 'polite' : undefined}
-        >
-          {/* PIN Lookup Card */}
-          <section
-            className={`${
-              record && statusMeta && !loading
-                ? 'md:col-span-1 min-[1200px]:col-span-5 h-full'
-                : ''
-            } min-w-0 flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4`}
-          >
+        {/* PIN Lookup Card */}
+        <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Check Your Attendance
@@ -528,7 +542,7 @@ export default function AttendancePage() {
               </div>
               <button
                 type="button"
-                onClick={() => runLookup(pin, true)}
+                onClick={() => runLookup(pin)}
                 className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Retry
@@ -574,7 +588,7 @@ export default function AttendancePage() {
                 {lookupResult.state !== 'invalid_pin' && (
                   <button
                     type="button"
-                    onClick={() => runLookup(pin, true)}
+                    onClick={() => runLookup(pin)}
                     className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Retry
@@ -608,7 +622,7 @@ export default function AttendancePage() {
                 {lookupResult.state === 'source_unavailable' && (
                   <button
                     type="button"
-                    onClick={() => runLookup(pin, true)}
+                    onClick={() => runLookup(pin)}
                     className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 text-xs font-semibold shrink-0"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Retry
@@ -618,14 +632,16 @@ export default function AttendancePage() {
             )}
         </section>
 
-        {/* Results Dashboard */}
+        {/* Results Dashboard (Single-Column Full-Width Stack) */}
         {record && statusMeta && !loading && (
-          <>
-            {/* Student Info + Actions (Row 1 Col 2: 7 cols above 1200px) */}
-            <section
-              className="md:col-span-1 min-[1200px]:col-span-7 min-w-0 h-full flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4"
-            >
-              <div className="flex flex-col min-[1200px]:flex-row min-[1200px]:items-center justify-between gap-4">
+          <div className="space-y-6" aria-live="polite">
+            <ConfettiBurst
+              active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
+            />
+
+            {/* Student Info + Actions */}
+            <section className="min-w-0 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-2 flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
@@ -680,7 +696,7 @@ export default function AttendancePage() {
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => runLookup(record.pin, true)}
+                    onClick={() => runLookup(record.pin)}
                     disabled={loading}
                     className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
                   >
@@ -700,82 +716,167 @@ export default function AttendancePage() {
 
               {(record.lastUpdated || lastFetchedAt) && (
                 <p className="pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                  {record.lastUpdated ? `SBTET Updated: ${record.lastUpdated}` : ''}
+                  {record.lastUpdated
+                    ? `Summary Synced: ${record.lastUpdated} (daily logs may include newer dates)`
+                    : ''}
                   {record.lastUpdated && lastFetchedAt ? ' • ' : ''}
                   {lastFetchedAt ? `Retrieved at ${lastFetchedAt}` : ''}
                 </p>
               )}
             </section>
 
-            {/* Row 2 Col 1: Progress Ring + Verdict (4 cols above 1200px) */}
-            <div
-              className="md:col-span-1 min-[1200px]:col-span-4 h-full animate-reveal rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4"
+            {/* Progress Ring + Day Cards */}
+            <section
+              className="animate-reveal grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-start"
               style={{ animationDelay: '80ms' }}
             >
-              <AttendanceRing percentage={record.overallPercentage} size={156} />
-              <div className="space-y-1">
-                <p className="text-base font-bold text-slate-900 dark:text-slate-50">
-                  {verdictText}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {statusMeta.label}: {statusMeta.ruleText}
-                </p>
-              </div>
-            </div>
-
-            {/* Row 2 Col 2: Total/Present/Absent Cards (8 cols above 1200px) */}
-            <div
-              className="md:col-span-1 min-[1200px]:col-span-8 h-full animate-reveal grid grid-cols-1 sm:grid-cols-3 gap-4"
-              style={{ animationDelay: '80ms' }}
-            >
-              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Total Working Days
-                </span>
-                <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-2">
-                  {record.totalWorkingDays}
-                </span>
+              <div className="lg:col-span-5 min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
+                <AttendanceRing percentage={record.overallPercentage} size={156} />
+                <div className="space-y-1">
+                  <p className="text-base font-bold text-slate-900 dark:text-slate-50">
+                    {verdictText}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {statusMeta.label}: {statusMeta.ruleText}
+                  </p>
+                </div>
               </div>
 
-              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Days Present
-                </span>
-                <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
-                  {record.attendedDays}
-                </span>
-              </div>
-
-              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Days Absent
-                </span>
-                <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
-                  {missedDays}
-                </span>
-              </div>
-            </div>
-
-            {/* Row 3: Calendar and Student Attendance Summary (6 cols each at 1400px+, stacked below 1400px) */}
-            {((record.daily && record.daily.length > 0) ||
-              (record.monthly && record.monthly.length > 0)) && (
-              <div className="md:col-span-2 min-[1200px]:col-span-12 grid grid-cols-1 min-[1400px]:grid-cols-12 gap-6 items-stretch">
-                {record.daily && record.daily.length > 0 && (
-                  <div className="min-[1400px]:col-span-6 min-w-0 h-full">
-                    <AttendanceHeatmap daily={record.daily} />
+              <div className="lg:col-span-7 min-w-0 space-y-3">
+                <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-4 items-start">
+                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Total Working Days
+                    </span>
+                    <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                      {record.totalWorkingDays}
+                    </span>
                   </div>
-                )}
 
-                {record.monthly && record.monthly.length > 0 && (
-                  <div className="min-[1400px]:col-span-6 min-w-0 h-full">
-                    <MonthlyChart key={record.pin} data={record.monthly} />
+                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Days Present
+                    </span>
+                    <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                      {record.attendedDays}
+                    </span>
                   </div>
-                )}
+
+                  <div className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col gap-2.5">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Days Absent
+                    </span>
+                    <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                      {missedDays}
+                    </span>
+
+                    {absentBreakdown && absentBreakdown.errorCount > 0 && (
+                      <div className="space-y-2.5 pt-1">
+                        {absentBreakdown.matchesSummary ? (
+                          <>
+                            {/* Thin two-part bar: red for absent, purple for error */}
+                            <div
+                              className="h-1.5 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800"
+                              aria-hidden="true"
+                            >
+                              {absentBreakdown.absentCount > 0 && (
+                                <div
+                                  style={{
+                                    width: `${(absentBreakdown.absentCount / Math.max(1, missedDays)) * 100}%`,
+                                    backgroundColor: '#fb7185',
+                                  }}
+                                  className="h-full transition-[width] duration-200"
+                                />
+                              )}
+                              {absentBreakdown.errorCount > 0 && (
+                                <div
+                                  style={{
+                                    width: `${(absentBreakdown.errorCount / Math.max(1, missedDays)) * 100}%`,
+                                    backgroundColor: '#c084fc',
+                                  }}
+                                  className="h-full transition-[width] duration-200"
+                                />
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAbsentFilter('Absent')}
+                                aria-pressed={absentFilter === 'Absent'}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                  absentFilter === 'Absent'
+                                    ? 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-rose-400'
+                                }`}
+                              >
+                                <span className="h-2 w-2 rounded-full bg-[#fb7185] shrink-0" />
+                                Absent {absentBreakdown.absentCount}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAbsentFilter('Error')}
+                                aria-pressed={absentFilter === 'Error'}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                  absentFilter === 'Error'
+                                    ? 'border-purple-500 bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300'
+                                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-purple-400'
+                                }`}
+                              >
+                                <span className="h-2 w-2 rounded-full bg-[#c084fc] shrink-0" />
+                                Error {absentBreakdown.errorCount}
+                              </button>
+                            </div>
+
+                            {absentFilter && (
+                              <div className="pt-1 space-y-1.5 text-xs border-t border-slate-100 dark:border-slate-800">
+                                {absentFilter === 'Error' && (
+                                  <p className="text-purple-700 dark:text-purple-300 leading-relaxed">
+                                    Recorded as an error and counted as absent in SBTET&apos;s summary. Please check with your college.
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap gap-1">
+                                  {(absentFilter === 'Absent'
+                                    ? absentBreakdown.dailyAbsentDates
+                                    : absentBreakdown.dailyErrorDates
+                                  ).map((date) => (
+                                    <span
+                                      key={date}
+                                      className="font-mono text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-0.5 text-slate-700 dark:text-slate-300"
+                                    >
+                                      {date}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Summary shows {missedDays} absent, while logs show {absentBreakdown.absentCount} absent and {absentBreakdown.errorCount} error.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Calendar (Full Width) */}
+            {record.daily && record.daily.length > 0 && (
+              <div
+                ref={calendarRef}
+                className="animate-reveal scroll-mt-6"
+                style={{ animationDelay: '140ms' }}
+              >
+                <AttendanceHeatmap daily={record.daily} highlightStatus={absentFilter} />
               </div>
             )}
 
             {/* Share Result (PIN hidden by default) */}
-            <section className="md:col-span-2 min-[1200px]:col-span-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                   Share Result
@@ -822,11 +923,16 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Student Attendance Summary (already rendered in Row 3 Col 2 above) */}
+            {/* Student Attendance Summary (Full Width, after Share) */}
+            {record.monthly && record.monthly.length > 0 && (
+              <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
+                <MonthlyChart key={record.pin} data={record.monthly} />
+              </div>
+            )}
 
             {/* Subject-wise Report (only if authorized college source provides subjects) */}
             {record.subjects && record.subjects.length > 0 && tableData && (
-              <section className="md:col-span-2 min-[1200px]:col-span-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+              <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
                     {tableData.title}
@@ -880,9 +986,8 @@ export default function AttendancePage() {
                 </div>
               </section>
             )}
-          </>
+          </div>
         )}
-        </div>
       </main>
 
       <Footer />

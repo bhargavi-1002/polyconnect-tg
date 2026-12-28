@@ -364,17 +364,23 @@ test('Fixed sidebar and non-clipped right content while scrolling at 390px, 900p
   }
 });
 
-test('12-column desktop dashboard grid, fixed sidebar, and equal-height rows at 390px, 1280px, 1650px, and 1920px', async ({
+test('Interactive Days Absent card, single-column full-width layout, and no overflow at 390px, 1280px, and 1920px', async ({
   page,
 }) => {
   await page.route('**/api/attendance/lookup', async (route) => {
     const payload = buildFakeFoundPayload();
+    payload.record.absentDays = 8;
+    payload.record.monthly = [
+      { month: 'Nov 2026', workingDays: 6, attendedDays: 4, absentDays: 2, halfPresentDays: 0, errorDays: 0, percentage: 66.67 },
+      { month: 'Dec 2026', workingDays: 20, attendedDays: 14, absentDays: 3, halfPresentDays: 0, errorDays: 3, percentage: 70 },
+    ] as unknown as typeof payload.record.monthly;
     payload.record.daily = [
       { date: '2026-12-14', day: 'Mon', status: 'Present' },
-      { date: '2026-12-15', day: 'Tue', status: 'Present' },
-      { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
-      { date: '2026-12-17', day: 'Thu', status: 'Present' },
+      { date: '2026-12-15', day: 'Tue', status: 'Absent' },
+      { date: '2026-12-16', day: 'Wed', status: 'Error' },
+      { date: '2026-12-17', day: 'Thu', status: 'Error' },
       { date: '2026-12-18', day: 'Fri', status: 'Absent' },
+      { date: '2026-12-19', day: 'Sat', status: 'Error' },
     ];
     await route.fulfill({
       status: 200,
@@ -383,33 +389,36 @@ test('12-column desktop dashboard grid, fixed sidebar, and equal-height rows at 
     });
   });
 
-  // Before result loads at 1650px: PIN search is centred and sidebar is fully visible
-  await page.setViewportSize({ width: 1650, height: 900 });
+  // Fresh visitor gets light mode by default
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/attendance', { waitUntil: 'networkidle' });
-  const preMetrics = await page.evaluate(() => {
-    const side = document.querySelector('aside[aria-label="Desktop Navigation"]');
-    const pinHeading = document.querySelector('h1');
-    const pinCard = pinHeading?.closest('section');
-    const sRect = side?.getBoundingClientRect();
-    const pRect = pinCard?.getBoundingClientRect();
-    return {
-      sideLeft: sRect?.left ?? -1,
-      sideRight: sRect?.right ?? -1,
-      sideHeight: sRect?.height ?? 0,
-      pinWidth: pRect?.width ?? 0,
-    };
-  });
-  expect(preMetrics.sideLeft).toBe(0);
-  expect(preMetrics.sideRight).toBe(240);
-  expect(preMetrics.sideHeight).toBe(900);
-  expect(preMetrics.pinWidth).toBeLessThanOrEqual(700);
+  const isDarkByDefault = await page.evaluate(() =>
+    document.documentElement.classList.contains('dark')
+  );
+  expect(isDarkByDefault).toBe(false);
 
-  for (const width of [390, 1280, 1650, 1920]) {
+  for (const width of [390, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/attendance', { waitUntil: 'networkidle' });
     await page.locator('#poly-pin').fill(FAKE_PIN);
     await page.click('button[type="submit"]');
     await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+    const errorBtn = page.getByRole('button', { name: 'Error 3' });
+    const absentBtn = page.getByRole('button', { name: 'Absent 5' });
+    await expect(absentBtn).toBeVisible();
+    await expect(errorBtn).toBeVisible();
+
+    // Tap Error 3 -> shows message & dates, highlights in calendar, tap again clears
+    await errorBtn.click();
+    await expect(
+      page.getByText("Recorded as an error and counted as absent in SBTET's summary. Please check with your college.")
+    ).toBeVisible();
+    await expect(page.getByText('2026-12-16', { exact: true })).toBeVisible();
+    await errorBtn.click();
+    await expect(
+      page.getByText("Recorded as an error and counted as absent in SBTET's summary. Please check with your college.")
+    ).toHaveCount(0);
 
     const m = await page.evaluate(() => {
       const doc = document.documentElement;
@@ -417,46 +426,46 @@ test('12-column desktop dashboard grid, fixed sidebar, and equal-height rows at 
       const sRect = side ? side.getBoundingClientRect() : null;
       const pinCard = document.querySelector('h1')?.closest('section')?.getBoundingClientRect();
       const studentCard = document.querySelector('h2')?.closest('section')?.getBoundingClientRect();
-      const calendar = document.querySelector('section[aria-label="Attendance Calendar Heatmap"]')?.getBoundingClientRect();
-      const chart = document.querySelector('section[aria-label="Student Attendance Summary"]')?.getBoundingClientRect();
+      const calRect = document
+        .querySelector('section[aria-label="Attendance Calendar Heatmap"]')
+        ?.getBoundingClientRect();
+      const shareSection = Array.from(document.querySelectorAll('main section')).find((s) =>
+        s.textContent?.includes('Share Result')
+      )?.getBoundingClientRect();
+      const chartRect = document
+        .querySelector('section[aria-label="Student Attendance Summary"]')
+        ?.getBoundingClientRect();
+      const mainRect = document.querySelector('main')?.getBoundingClientRect();
+      const sections = Array.from(document.querySelectorAll('main section'));
+      const clippedRight = sections.some((el) => el.getBoundingClientRect().right > doc.clientWidth + 1);
       return {
         scrollWidth: doc.scrollWidth,
         clientWidth: doc.clientWidth,
+        clippedRight,
+        mainWidth: mainRect?.width ?? 0,
         sideLeft: sRect ? sRect.left : null,
         sideRight: sRect ? sRect.right : null,
         pinTop: pinCard?.top ?? 0,
-        pinHeight: pinCard?.height ?? 0,
         studentTop: studentCard?.top ?? 0,
-        studentHeight: studentCard?.height ?? 0,
-        calTop: calendar?.top ?? 0,
-        calLeft: calendar?.left ?? 0,
-        calHeight: calendar?.height ?? 0,
-        chartTop: chart?.top ?? 0,
-        chartLeft: chart?.left ?? 0,
-        chartHeight: chart?.height ?? 0,
+        calTop: calRect?.top ?? 0,
+        calWidth: calRect?.width ?? 0,
+        shareTop: shareSection?.top ?? 0,
+        chartTop: chartRect?.top ?? 0,
+        chartWidth: chartRect?.width ?? 0,
       };
     });
 
     expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth);
+    expect(m.clippedRight).toBe(false);
+    expect(m.studentTop).toBeGreaterThan(m.pinTop);
+    expect(m.shareTop).toBeGreaterThan(m.calTop);
+    expect(m.chartTop).toBeGreaterThan(m.shareTop);
+    expect(Math.abs(m.calWidth - m.chartWidth)).toBeLessThanOrEqual(2);
 
-    if (width >= 1200) {
+    if (width >= 1280) {
       expect(m.sideLeft).toBe(0);
       expect(m.sideRight).toBe(240);
-      // Row 1 side-by-side & equal height
-      expect(Math.abs(m.pinTop - m.studentTop)).toBeLessThanOrEqual(2);
-      expect(Math.abs(m.pinHeight - m.studentHeight)).toBeLessThanOrEqual(2);
-    }
-
-    if (width === 1280) {
-      // Below 1400px: calendar and chart stack
-      expect(m.chartTop).toBeGreaterThan(m.calTop + 20);
-    }
-
-    if (width >= 1400) {
-      // At 1650px & 1920px: calendar and chart sit side-by-side and equal height
-      expect(Math.abs(m.calTop - m.chartTop)).toBeLessThanOrEqual(2);
-      expect(m.chartLeft).toBeGreaterThan(m.calLeft);
-      expect(Math.abs(m.calHeight - m.chartHeight)).toBeLessThanOrEqual(2);
+      expect(m.mainWidth).toBeLessThanOrEqual(1200);
     }
   }
 });

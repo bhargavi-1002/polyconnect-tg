@@ -72,8 +72,12 @@ export async function POST(request: Request) {
 
     const authorizedApiUrl = process.env.SBTET_ATTENDANCE_API_URL;
     if (authorizedApiUrl) {
+      const startedAt = Date.now();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
+      const logFailure = (failureType: string) => {
+        console.warn(`[attendance-lookup] failure=${failureType} durationMs=${Date.now() - startedAt}`);
+      };
       try {
         const upstream = await fetch(authorizedApiUrl, {
           method: 'POST',
@@ -90,6 +94,7 @@ export async function POST(request: Request) {
         clearTimeout(timer);
 
         if (upstream.status === 401 || upstream.status === 403) {
+          logFailure(`http_${upstream.status}`);
           return jsonResponse(
             {
               state: 'unauthorized',
@@ -100,6 +105,7 @@ export async function POST(request: Request) {
         }
 
         if (upstream.status === 404) {
+          logFailure('http_404');
           return jsonResponse({
             state: 'not_found',
             message: 'No attendance record was returned for this Polytechnic PIN.',
@@ -107,6 +113,7 @@ export async function POST(request: Request) {
         }
 
         if (!upstream.ok) {
+          logFailure(`http_${upstream.status}`);
           return jsonResponse(
             {
               state: 'source_unavailable',
@@ -124,6 +131,7 @@ export async function POST(request: Request) {
           typeof data.totalWorkingDays !== 'number' ||
           typeof data.attendedDays !== 'number'
         ) {
+          logFailure('invalid_response');
           return jsonResponse(
             {
               state: 'invalid_response',
@@ -159,8 +167,10 @@ export async function POST(request: Request) {
             subjects: Array.isArray(data.subjects) ? data.subjects : undefined,
           },
         });
-      } catch {
+      } catch (err) {
         clearTimeout(timer);
+        const isTimeout = err instanceof Error && err.name === 'AbortError';
+        logFailure(isTimeout ? 'timeout' : 'connection_error');
         return jsonResponse(
           {
             state: 'server_error',
