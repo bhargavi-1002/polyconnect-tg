@@ -165,31 +165,23 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Privacy Note & About */}
+        {/* Compact Privacy Strip */}
         <ScrollReveal delayMs={60}>
           <section
             id="about"
-            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300"
+            aria-label="Privacy"
+            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
           >
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
-              <div className="space-y-1.5">
-                <h2 className="font-semibold text-slate-900 dark:text-slate-100">
-                  About SBTET Connect &amp; Your Privacy
-                </h2>
-                <p className="leading-relaxed">
-                  SBTET Connect is an independent attendance companion for Telangana Polytechnic
-                  diploma students. No login, phone number, or SBTET password is required.
-                  Attendance responses are never cached in public or offline storage.
-                </p>
-                <Link
-                  href="/privacy"
-                  className="inline-block font-semibold text-indigo-700 dark:text-indigo-400 hover:underline py-1"
-                >
-                  Read Privacy Policy →
-                </Link>
-              </div>
+            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+              <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
+              <span>No login, no SBTET password, and attendance data is never cached.</span>
             </div>
+            <Link
+              href="/privacy"
+              className="font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
+            >
+              Privacy Policy →
+            </Link>
           </section>
         </ScrollReveal>
       </main>
