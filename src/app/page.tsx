@@ -60,41 +60,41 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[100dvh] flex flex-col justify-between">
       <Header />
 
       <main
         id="main-content"
-        className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7 overflow-hidden"
+        className="relative flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col justify-center gap-4 sm:gap-5 overflow-hidden"
       >
         {/* Slowly moving ambient aurora gradient */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[340px] rounded-full bg-gradient-to-tr from-indigo-600/25 via-violet-600/20 to-cyan-500/20 blur-3xl animate-aurora"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[280px] rounded-full bg-gradient-to-tr from-indigo-600/25 via-violet-600/20 to-cyan-500/20 blur-3xl animate-aurora"
         />
 
         {/* Hero with Glowing PIN Input */}
-        <section className="relative text-center max-w-2xl mx-auto space-y-5 animate-page-enter">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+        <section className="relative text-center max-w-2xl mx-auto space-y-3 animate-page-enter">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm px-3 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
             SBTET Telangana Attendance Companion
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">
             Know Your Attendance{' '}
             <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-400 bg-clip-text text-transparent">
               in Seconds.
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
             Check your Telangana Polytechnic attendance, see if you are on track for exams, and
             find out how many classes you can miss or need to attend.
           </p>
 
           <form
             onSubmit={handleHeroSubmit}
-            className="max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-3 sm:p-4 shadow-sm transition-shadow focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
+            className="max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 shadow-sm transition-shadow focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
           >
             <label htmlFor="home-pin-input" className="sr-only">
               Polytechnic PIN
@@ -126,21 +126,21 @@ export default function HomePage() {
         </section>
 
         {/* 3-Step How It Works */}
-        <section aria-label="How it works" className="space-y-4">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 text-center">
+        <section aria-label="How it works" className="space-y-2.5">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 text-center">
             How it works
           </h2>
           <div className="relative">
             {/* Thin connecting line: vertical on phones, horizontal on desktop */}
             <div
               aria-hidden="true"
-              className="md:hidden absolute top-6 bottom-6 left-7 w-px bg-slate-200 dark:bg-slate-800 pointer-events-none"
+              className="md:hidden absolute top-5 bottom-5 left-7 w-px bg-slate-200 dark:bg-slate-800 pointer-events-none"
             />
             <div
               aria-hidden="true"
               className="hidden md:block absolute top-1/2 left-12 right-12 h-px bg-slate-200 dark:bg-slate-800 -translate-y-1/2 pointer-events-none"
             />
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
               {STEPS.map((item, idx) => {
                 const Icon = item.icon;
                 const handleStepClick = () => {
@@ -166,16 +166,16 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={handleStepClick}
-                      className="group w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-400/60 dark:hover:border-indigo-500/50 active:scale-[0.99] transition-all duration-200 flex items-start md:flex-col md:items-center md:text-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="group w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-400/60 dark:hover:border-indigo-500/50 active:scale-[0.99] transition-all duration-200 flex items-center md:flex-col md:items-center md:text-center gap-3 md:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 group-hover:scale-110 transition-transform duration-200">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 group-hover:scale-110 transition-transform duration-200">
                         <Icon className="h-4 w-4" />
                       </span>
-                      <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                      <div className="space-y-0.5">
+                        <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-50">
                           {item.title}
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
                           {item.desc}
                         </p>
                       </div>
@@ -192,7 +192,7 @@ export default function HomePage() {
           <section
             id="about"
             aria-label="Privacy"
-            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm"
+            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
           >
             <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
               <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
