@@ -290,11 +290,11 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
     await expect(summaryChart.getByRole('img', { name: 'Cumulative attendance trend chart' })).toBeVisible();
     await summaryChart.getByRole('tab', { name: '3D Bars' }).click();
 
-    // Tap/click a 3D bar to highlight it and list its dates
-    await summaryChart.getByRole('button', { name: /Dec 2026 Absent:/ }).click();
-    await expect(summaryChart.getByText('Dec 2026 — Absent')).toBeVisible();
-    await expect(summaryChart.getByText('2026-12-18', { exact: true })).toBeVisible();
-    await summaryChart.getByRole('button', { name: 'Clear' }).click();
+    // Tap/click a 3D bar to highlight it
+    const decAbsentBar = summaryChart.getByRole('button', { name: /Dec 2026 Absent:/ });
+    await decAbsentBar.click();
+    await expect(decAbsentBar).toHaveAttribute('aria-pressed', 'true');
+    await decAbsentBar.click();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();

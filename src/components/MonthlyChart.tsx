@@ -57,8 +57,6 @@ const STATUS_PALETTES: StatusPalette[] = [
   },
 ];
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 function getStatusCount(item: MonthlyAttendanceItem, status: BarStatus): number {
   switch (status) {
     case 'Present':
@@ -74,14 +72,6 @@ function getStatusCount(item: MonthlyAttendanceItem, status: BarStatus): number 
   }
 }
 
-function monthLabelToPrefix(label: string): string | null {
-  const parts = label.trim().split(/\s+/);
-  if (parts.length !== 2) return null;
-  const mIdx = MONTHS_SHORT.findIndex((m) => m.toLowerCase() === parts[0].slice(0, 3).toLowerCase());
-  if (mIdx < 0) return null;
-  return `${parts[1]}-${String(mIdx + 1).padStart(2, '0')}`;
-}
-
 interface BarEntry {
   id: string;
   month: string;
@@ -94,7 +84,6 @@ interface BarEntry {
 
 export function MonthlyChart({
   data,
-  daily,
   overallPercentage,
 }: {
   data: MonthlyAttendanceItem[];
@@ -333,16 +322,6 @@ export function MonthlyChart({
     [activeDonutStatus, donutData.segments]
   );
 
-  const activeDates = useMemo(() => {
-    if (!activeBar || !daily) return [] as string[];
-    const prefix = monthLabelToPrefix(activeBar.month);
-    if (!prefix) return [] as string[];
-    return daily
-      .filter((d) => d.date.startsWith(prefix) && d.status === activeBar.palette.dailyStatus)
-      .map((d) => d.date)
-      .sort((a, b) => a.localeCompare(b));
-  }, [activeBar, daily]);
-
   const displayOverall = useMemo(() => {
     if (typeof overallPercentage === 'number' && Number.isFinite(overallPercentage)) {
       return overallPercentage;
@@ -371,11 +350,6 @@ export function MonthlyChart({
   function toggleBar(id: string) {
     setHoveredBarId(null);
     setSelectedBarId((prev) => (prev === id ? null : id));
-  }
-
-  function clearSelection() {
-    setHoveredBarId(null);
-    setSelectedBarId(null);
   }
 
   function handleSaveChart() {
@@ -1153,57 +1127,6 @@ export function MonthlyChart({
           </div>
         )}
       </div>
-
-      {/* Interactive Date Readout (for 3D Bars) */}
-      {view === 'bars' && (
-        <div
-          aria-live="polite"
-          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 text-xs space-y-1.5 transition-colors duration-200"
-        >
-          {activeBar ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: activeBar.palette.front }}
-                  />
-                  <strong className="text-slate-900 dark:text-slate-50">
-                    {activeBar.month} — {activeBar.palette.status} ({activeBar.value})
-                  </strong>
-                </div>
-                <button
-                  type="button"
-                  onClick={clearSelection}
-                  className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
-                >
-                  Clear
-                </button>
-              </div>
-              {activeDates.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {activeDates.map((d) => (
-                    <span
-                      key={d}
-                      className="font-mono text-[11px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-slate-700 dark:text-slate-200"
-                    >
-                      {d}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 dark:text-slate-400">
-                  No individual date entries recorded for this status in {activeBar.month}.
-                </p>
-              )}
-            </>
-          ) : (
-            <span className="text-slate-500 dark:text-slate-400">
-              Tap, hover, or focus any 3D bar above to see its dates.
-            </span>
-          )}
-        </div>
-      )}
 
       {/* Screen-reader text summary */}
       <ul className="sr-only">

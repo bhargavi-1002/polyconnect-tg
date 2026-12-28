@@ -33,7 +33,6 @@ import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
-import { BunkPlanner } from '@/components/BunkPlanner';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -415,9 +414,13 @@ export default function AttendancePage() {
           <ArrowLeft className="h-4 w-4 md:h-3.5 md:w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" /> Back to Home
         </Link>
 
-        {/* PIN Lookup Card */}
-        <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 md:p-6 shadow-sm space-y-3 md:space-y-4">
-          <div className="space-y-1">
+        {/* PIN Lookup Card (compact PIN bar only on mobile once result loads) */}
+        <section
+          className={`min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm ${
+            record && !loading ? 'p-3 md:p-6 space-y-0 md:space-y-4' : 'p-4 md:p-6 space-y-3 md:space-y-4'
+          }`}
+        >
+          <div className={record && !loading ? 'hidden md:block space-y-1' : 'space-y-1'}>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Check Your Attendance
             </h1>
@@ -427,15 +430,17 @@ export default function AttendancePage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+          <form onSubmit={handleSubmit} className={record && !loading ? 'space-y-2 md:space-y-3' : 'space-y-3'} noValidate>
             <label
               htmlFor="poly-pin"
-              className="block text-sm md:text-xs font-semibold text-slate-800 dark:text-slate-200"
+              className={`text-sm md:text-xs font-semibold text-slate-800 dark:text-slate-200 ${
+                record && !loading ? 'hidden md:block' : 'block'
+              }`}
             >
               Polytechnic PIN
             </label>
-            <div className="flex flex-col md:flex-row gap-3">
-              <div className="flex-1">
+            <div className={`flex gap-2 md:gap-3 ${record && !loading ? 'flex-row items-center' : 'flex-col md:flex-row'}`}>
+              <div className="flex-1 min-w-0">
                 <input
                   id="poly-pin"
                   type="text"
@@ -447,23 +452,28 @@ export default function AttendancePage() {
                   autoComplete="off"
                   aria-invalid={Boolean(inlinePinError)}
                   aria-describedby={inlinePinError ? 'pin-inline-error' : undefined}
-                  className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600"
+                  className="w-full min-h-[48px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 md:px-4 py-2.5 md:py-3 text-base font-mono uppercase text-slate-900 dark:text-slate-50 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/40 focus:border-indigo-600"
                 />
               </div>
 
-              {/* Sticky main CTA on mobile before results load, static afterwards */}
-              <div className={record ? 'md:static' : 'sticky bottom-[64px] z-20 md:static'}>
+              {/* Sticky main CTA on mobile before results load, compact button afterwards */}
+              <div className={record ? 'md:static shrink-0' : 'sticky bottom-[64px] z-20 md:static'}>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full md:w-auto inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 text-white text-sm font-semibold px-6 py-3 shadow-md transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                  aria-label="Track Attendance"
+                  className={`${
+                    record && !loading ? 'w-auto px-4 md:px-6' : 'w-full md:w-auto px-6'
+                  } inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 text-white text-sm font-semibold py-3 shadow-md transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Search className="h-4 w-4" />
                   )}
-                  Track Attendance
+                  <span className={record && !loading ? 'hidden md:inline' : ''}>
+                    Track Attendance
+                  </span>
                 </button>
               </div>
             </div>
@@ -479,7 +489,11 @@ export default function AttendancePage() {
             )}
 
             {/* Opt-in Remember PIN & Clear */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+            <div
+              className={`flex-wrap items-center justify-between gap-3 pt-1 text-xs ${
+                record && !loading ? 'hidden md:flex' : 'flex'
+              }`}
+            >
               <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-700 dark:text-slate-300 min-h-[48px]">
                 <input
                   type="checkbox"
@@ -501,7 +515,11 @@ export default function AttendancePage() {
               )}
             </div>
 
-            <p className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p
+              className={`items-start gap-2 text-xs text-slate-500 dark:text-slate-400 ${
+                record && !loading ? 'hidden md:flex' : 'flex'
+              }`}
+            >
               <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-indigo-400 shrink-0 mt-0.5" />
               <span>
                 No login or SBTET password is required. Attendance responses are never cached.
@@ -1128,92 +1146,6 @@ export default function AttendancePage() {
                 </details>
               </ScrollReveal>
             )}
-
-            {/* Mobile-only: Monthly & Daily details as stacked rows in collapsible sections */}
-            {record.monthly && record.monthly.length > 0 && (
-              <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-                <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
-                  <span>Monthly Details ({record.monthly.length})</span>
-                  <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
-                </summary>
-                <div className="pt-3 space-y-2.5 border-t border-slate-100 dark:border-slate-800 mt-2">
-                  {record.monthly.map((m) => {
-                    const mStatus = getAttendanceStatus(m.percentage);
-                    const abs =
-                      typeof m.absentDays === 'number'
-                        ? m.absentDays
-                        : Math.max(0, m.workingDays - m.attendedDays);
-                    return (
-                      <div
-                        key={m.month}
-                        className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-sm"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">
-                            {m.month}
-                          </p>
-                          <p className="text-slate-600 dark:text-slate-400 tabular-nums">
-                            {m.attendedDays} present • {abs} absent • {m.workingDays} working
-                          </p>
-                        </div>
-                        <span className={`font-bold tabular-nums shrink-0 ${mStatus.textClass}`}>
-                          {m.percentage}%
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </details>
-            )}
-
-            {record.daily && record.daily.length > 0 && (
-              <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-                <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
-                  <span>Daily Details ({record.daily.length})</span>
-                  <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
-                </summary>
-                <div className="pt-3 space-y-2 border-t border-slate-100 dark:border-slate-800 mt-2 max-h-80 overflow-y-auto">
-                  {[...record.daily]
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .map((d) => (
-                      <div
-                        key={d.date}
-                        className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2 text-sm"
-                      >
-                        <span className="font-mono text-slate-800 dark:text-slate-200">
-                          {d.date} ({d.day})
-                        </span>
-                        <span
-                          className={`font-semibold ${
-                            d.status === 'Present'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : d.status === 'Absent'
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : d.status === 'Error'
-                                  ? 'text-purple-600 dark:text-purple-400'
-                                  : d.status === 'Half Day'
-                                    ? 'text-amber-600 dark:text-amber-400'
-                                    : 'text-slate-600 dark:text-slate-400'
-                          }`}
-                        >
-                          {d.status}
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              </details>
-            )}
-
-            {/* Mobile-only: What-If Estimator at the bottom, collapsed */}
-            <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-              <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
-                <span>What-If Estimator</span>
-                <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
-              </summary>
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
-                <BunkPlanner record={record} />
-              </div>
-            </details>
           </div>
         )}
       </main>
