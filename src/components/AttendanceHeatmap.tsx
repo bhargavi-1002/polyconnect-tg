@@ -166,12 +166,12 @@ export function AttendanceHeatmap({ daily }: { daily: DailyAttendanceItem[] }) {
   if (!daily || daily.length === 0 || monthBlocks.length === 0) return null;
 
   return (
-    <section aria-label="Attendance Calendar Heatmap" className="space-y-2.5">
+    <section aria-label="Attendance Calendar Heatmap" className="h-full flex flex-col space-y-2.5">
       <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
         {presentCount} {presentCount === 1 ? 'day' : 'days'} present this semester
       </h3>
 
-      <div className="rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="flex-1 flex flex-col justify-between rounded-xl border border-slate-200 dark:border-[#30363d] bg-white dark:bg-[#0d1117] p-4 sm:p-5 shadow-sm space-y-3">
         {/* Scrollable inside the card only */}
         <div ref={scrollRef} className="overflow-x-auto pb-1">
           <div className="inline-flex items-start min-w-full">

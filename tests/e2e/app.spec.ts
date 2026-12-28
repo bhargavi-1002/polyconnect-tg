@@ -363,3 +363,100 @@ test('Fixed sidebar and non-clipped right content while scrolling at 390px, 900p
     }
   }
 });
+
+test('12-column desktop dashboard grid, fixed sidebar, and equal-height rows at 390px, 1280px, 1650px, and 1920px', async ({
+  page,
+}) => {
+  await page.route('**/api/attendance/lookup', async (route) => {
+    const payload = buildFakeFoundPayload();
+    payload.record.daily = [
+      { date: '2026-12-14', day: 'Mon', status: 'Present' },
+      { date: '2026-12-15', day: 'Tue', status: 'Present' },
+      { date: '2026-12-16', day: 'Wed', status: 'Holiday' },
+      { date: '2026-12-17', day: 'Thu', status: 'Present' },
+      { date: '2026-12-18', day: 'Fri', status: 'Absent' },
+    ];
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(payload),
+    });
+  });
+
+  // Before result loads at 1650px: PIN search is centred and sidebar is fully visible
+  await page.setViewportSize({ width: 1650, height: 900 });
+  await page.goto('/attendance', { waitUntil: 'networkidle' });
+  const preMetrics = await page.evaluate(() => {
+    const side = document.querySelector('aside[aria-label="Desktop Navigation"]');
+    const pinHeading = document.querySelector('h1');
+    const pinCard = pinHeading?.closest('section');
+    const sRect = side?.getBoundingClientRect();
+    const pRect = pinCard?.getBoundingClientRect();
+    return {
+      sideLeft: sRect?.left ?? -1,
+      sideRight: sRect?.right ?? -1,
+      sideHeight: sRect?.height ?? 0,
+      pinWidth: pRect?.width ?? 0,
+    };
+  });
+  expect(preMetrics.sideLeft).toBe(0);
+  expect(preMetrics.sideRight).toBe(240);
+  expect(preMetrics.sideHeight).toBe(900);
+  expect(preMetrics.pinWidth).toBeLessThanOrEqual(700);
+
+  for (const width of [390, 1280, 1650, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/attendance', { waitUntil: 'networkidle' });
+    await page.locator('#poly-pin').fill(FAKE_PIN);
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+    const m = await page.evaluate(() => {
+      const doc = document.documentElement;
+      const side = document.querySelector('aside[aria-label="Desktop Navigation"]');
+      const sRect = side ? side.getBoundingClientRect() : null;
+      const pinCard = document.querySelector('h1')?.closest('section')?.getBoundingClientRect();
+      const studentCard = document.querySelector('h2')?.closest('section')?.getBoundingClientRect();
+      const calendar = document.querySelector('section[aria-label="Attendance Calendar Heatmap"]')?.getBoundingClientRect();
+      const chart = document.querySelector('section[aria-label="Student Attendance Summary"]')?.getBoundingClientRect();
+      return {
+        scrollWidth: doc.scrollWidth,
+        clientWidth: doc.clientWidth,
+        sideLeft: sRect ? sRect.left : null,
+        sideRight: sRect ? sRect.right : null,
+        pinTop: pinCard?.top ?? 0,
+        pinHeight: pinCard?.height ?? 0,
+        studentTop: studentCard?.top ?? 0,
+        studentHeight: studentCard?.height ?? 0,
+        calTop: calendar?.top ?? 0,
+        calLeft: calendar?.left ?? 0,
+        calHeight: calendar?.height ?? 0,
+        chartTop: chart?.top ?? 0,
+        chartLeft: chart?.left ?? 0,
+        chartHeight: chart?.height ?? 0,
+      };
+    });
+
+    expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth);
+
+    if (width >= 1200) {
+      expect(m.sideLeft).toBe(0);
+      expect(m.sideRight).toBe(240);
+      // Row 1 side-by-side & equal height
+      expect(Math.abs(m.pinTop - m.studentTop)).toBeLessThanOrEqual(2);
+      expect(Math.abs(m.pinHeight - m.studentHeight)).toBeLessThanOrEqual(2);
+    }
+
+    if (width === 1280) {
+      // Below 1400px: calendar and chart stack
+      expect(m.chartTop).toBeGreaterThan(m.calTop + 20);
+    }
+
+    if (width >= 1400) {
+      // At 1650px & 1920px: calendar and chart sit side-by-side and equal height
+      expect(Math.abs(m.calTop - m.chartTop)).toBeLessThanOrEqual(2);
+      expect(m.chartLeft).toBeGreaterThan(m.calLeft);
+      expect(Math.abs(m.calHeight - m.chartHeight)).toBeLessThanOrEqual(2);
+    }
+  }
+});

@@ -130,7 +130,7 @@ export function MonthlyChart({ data }: { data: MonthlyAttendanceItem[] }) {
     <section
       ref={containerRef}
       aria-label="Student Attendance Summary"
-      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
+      className="h-full flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">

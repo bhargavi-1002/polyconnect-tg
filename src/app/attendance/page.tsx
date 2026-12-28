@@ -343,7 +343,7 @@ export default function AttendancePage() {
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6"
+        className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:p-8 py-6 space-y-6"
       >
         <Link
           href="/"
@@ -352,8 +352,28 @@ export default function AttendancePage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
         </Link>
 
-        {/* PIN Lookup Card */}
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+        {record && statusMeta && !loading && (
+          <ConfettiBurst
+            active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
+          />
+        )}
+
+        <div
+          className={
+            record && statusMeta && !loading
+              ? 'grid grid-cols-1 md:grid-cols-2 min-[1200px]:grid-cols-12 gap-6 items-stretch'
+              : 'max-w-2xl mx-auto w-full'
+          }
+          aria-live={record && statusMeta && !loading ? 'polite' : undefined}
+        >
+          {/* PIN Lookup Card */}
+          <section
+            className={`${
+              record && statusMeta && !loading
+                ? 'md:col-span-1 min-[1200px]:col-span-5 h-full'
+                : ''
+            } min-w-0 flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4`}
+          >
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Check Your Attendance
@@ -600,18 +620,13 @@ export default function AttendancePage() {
 
         {/* Results Dashboard */}
         {record && statusMeta && !loading && (
-          <div className="space-y-6" aria-live="polite">
-            <ConfettiBurst
-              active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
-            />
-
-            {/* Student Info + Actions */}
+          <>
+            {/* Student Info + Actions (Row 1 Col 2: 7 cols above 1200px) */}
             <section
-              className="animate-reveal rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4"
-              style={{ animationDelay: '0ms' }}
+              className="md:col-span-1 min-[1200px]:col-span-7 min-w-0 h-full flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4"
             >
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-2 min-w-0">
+              <div className="flex flex-col min-[1200px]:flex-row min-[1200px]:items-center justify-between gap-4">
+                <div className="space-y-2 flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
                       <User className="h-5 w-5" />
@@ -692,62 +707,75 @@ export default function AttendancePage() {
               )}
             </section>
 
-            {/* Progress Ring + Verdict + Total/Present/Absent Cards */}
-            <section
-              className="animate-reveal grid grid-cols-1 lg:grid-cols-12 gap-5"
+            {/* Row 2 Col 1: Progress Ring + Verdict (4 cols above 1200px) */}
+            <div
+              className="md:col-span-1 min-[1200px]:col-span-4 h-full animate-reveal rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4"
               style={{ animationDelay: '80ms' }}
             >
-              <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
-                <AttendanceRing percentage={record.overallPercentage} size={156} />
-                <div className="space-y-1">
-                  <p className="text-base font-bold text-slate-900 dark:text-slate-50">
-                    {verdictText}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {statusMeta.label}: {statusMeta.ruleText}
-                  </p>
-                </div>
+              <AttendanceRing percentage={record.overallPercentage} size={156} />
+              <div className="space-y-1">
+                <p className="text-base font-bold text-slate-900 dark:text-slate-50">
+                  {verdictText}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {statusMeta.label}: {statusMeta.ruleText}
+                </p>
+              </div>
+            </div>
+
+            {/* Row 2 Col 2: Total/Present/Absent Cards (8 cols above 1200px) */}
+            <div
+              className="md:col-span-1 min-[1200px]:col-span-8 h-full animate-reveal grid grid-cols-1 sm:grid-cols-3 gap-4"
+              style={{ animationDelay: '80ms' }}
+            >
+              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Total Working Days
+                </span>
+                <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-2">
+                  {record.totalWorkingDays}
+                </span>
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Total Working Days
-                  </span>
-                  <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50 mt-2">
-                    {record.totalWorkingDays}
-                  </span>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Days Present
-                  </span>
-                  <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
-                    {record.attendedDays}
-                  </span>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Days Absent
-                  </span>
-                  <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
-                    {missedDays}
-                  </span>
-                </div>
+              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Days Present
+                </span>
+                <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-2">
+                  {record.attendedDays}
+                </span>
               </div>
-            </section>
 
-            {/* Attendance Calendar Heatmap (replaces Bunk Planner near top of Results) */}
-            {record.daily && record.daily.length > 0 && (
-              <div className="animate-reveal" style={{ animationDelay: '140ms' }}>
-                <AttendanceHeatmap daily={record.daily} />
+              <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Days Absent
+                </span>
+                <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-2">
+                  {missedDays}
+                </span>
+              </div>
+            </div>
+
+            {/* Row 3: Calendar and Student Attendance Summary (6 cols each at 1400px+, stacked below 1400px) */}
+            {((record.daily && record.daily.length > 0) ||
+              (record.monthly && record.monthly.length > 0)) && (
+              <div className="md:col-span-2 min-[1200px]:col-span-12 grid grid-cols-1 min-[1400px]:grid-cols-12 gap-6 items-stretch">
+                {record.daily && record.daily.length > 0 && (
+                  <div className="min-[1400px]:col-span-6 min-w-0 h-full">
+                    <AttendanceHeatmap daily={record.daily} />
+                  </div>
+                )}
+
+                {record.monthly && record.monthly.length > 0 && (
+                  <div className="min-[1400px]:col-span-6 min-w-0 h-full">
+                    <MonthlyChart key={record.pin} data={record.monthly} />
+                  </div>
+                )}
               </div>
             )}
 
             {/* Share Result (PIN hidden by default) */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="md:col-span-2 min-[1200px]:col-span-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
                   Share Result
@@ -794,16 +822,11 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Student Attendance Summary (Animated Grouped Bar Chart) */}
-            {record.monthly && record.monthly.length > 0 && (
-              <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
-                <MonthlyChart key={record.pin} data={record.monthly} />
-              </div>
-            )}
+            {/* Student Attendance Summary (already rendered in Row 3 Col 2 above) */}
 
             {/* Subject-wise Report (only if authorized college source provides subjects) */}
             {record.subjects && record.subjects.length > 0 && tableData && (
-              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+              <section className="md:col-span-2 min-[1200px]:col-span-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
                     {tableData.title}
@@ -857,9 +880,9 @@ export default function AttendancePage() {
                 </div>
               </section>
             )}
-
-          </div>
+          </>
         )}
+        </div>
       </main>
 
       <Footer />
