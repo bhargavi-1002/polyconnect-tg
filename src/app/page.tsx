@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ClipboardCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AttendanceRing } from '@/components/AttendanceRing';
@@ -125,13 +125,6 @@ export default function HomePage() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600 dark:text-slate-400">
             <span>Format: DDCCC-BBB-RRR</span>
-            <span aria-hidden="true">•</span>
-            <Link
-              href="/estimator"
-              className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 hover:underline py-1"
-            >
-              Open What-If Estimator <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
         </section>
 
