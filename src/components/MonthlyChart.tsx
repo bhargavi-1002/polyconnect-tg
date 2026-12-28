@@ -574,6 +574,24 @@ export function MonthlyChart({
                     );
                   })}
                 </div>
+                {activeMonthMeta.item.workingDays > 0 && (
+                  <div className="mt-1.5 h-1.5 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">
+                    {presentStatusesInData.map((p) => {
+                      const cnt = getStatusCount(activeMonthMeta.item, p.status);
+                      if (cnt === 0) return null;
+                      return (
+                        <div
+                          key={p.status}
+                          style={{
+                            width: `${(cnt / activeMonthMeta.item.workingDays) * 100}%`,
+                            backgroundColor: p.front,
+                          }}
+                          className="h-full"
+                        />
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
             <svg
@@ -583,6 +601,22 @@ export function MonthlyChart({
               role="img"
               aria-label="3D stage attendance bar chart"
             >
+              <defs>
+                {STATUS_PALETTES.map((p) => (
+                  <linearGradient
+                    key={p.status}
+                    id={`bar-grad-${p.status.replace(/\s+/g, '-')}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor={p.top} stopOpacity="0.95" />
+                    <stop offset="35%" stopColor={p.front} />
+                    <stop offset="100%" stopColor={p.side} stopOpacity="0.95" />
+                  </linearGradient>
+                ))}
+              </defs>
               {/* Shaded month highlight when hovering/focusing a bar */}
               {activeMonthMeta && (
                 <rect
@@ -700,9 +734,9 @@ export function MonthlyChart({
                         y={topY}
                         width={bar.width}
                         height={h}
-                        fill={bar.palette.front}
-                        stroke={isActive ? countColor : 'rgba(255,255,255,0.14)'}
-                        strokeWidth={isActive ? 1.5 : 0.6}
+                        fill={`url(#bar-grad-${bar.palette.status.replace(/\s+/g, '-')})`}
+                        stroke={isActive ? countColor : 'rgba(255,255,255,0.22)'}
+                        strokeWidth={isActive ? 1.5 : 0.7}
                       />
                       <polygon
                         points={`${bar.x + bar.width},${topY} ${bar.x + bar.width + dx},${topY - dy} ${bar.x + bar.width + dx},${layout.baseY - dy} ${bar.x + bar.width},${layout.baseY}`}

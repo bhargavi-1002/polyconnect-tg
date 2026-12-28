@@ -110,7 +110,9 @@ export function AttendanceHeatmap({
   highlightStatus?: 'Absent' | 'Error' | null;
 }) {
   const [selected, setSelected] = useState<CalendarCell | null>(null);
+  const [legendFilter, setLegendFilter] = useState<SourceStatus | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const activeHighlight = highlightStatus ?? legendFilter;
 
   const { monthBlocks, presentCount, presentStatuses } = useMemo(() => {
     const byDate = new Map<string, DailyAttendanceItem>();
@@ -244,16 +246,18 @@ export function AttendanceHeatmap({
                             const isSelected = selected?.date === cell.date;
                             const isHighlighted =
                               cell.inMonth &&
-                              highlightStatus !== null &&
-                              cell.status === highlightStatus;
+                              activeHighlight !== null &&
+                              cell.status === activeHighlight;
                             const isDimmed =
                               cell.inMonth &&
-                              highlightStatus !== null &&
-                              cell.status !== highlightStatus;
+                              activeHighlight !== null &&
+                              cell.status !== activeHighlight;
                             const highlightRingClass = isHighlighted
-                              ? highlightStatus === 'Error'
+                              ? activeHighlight === 'Error'
                                 ? 'ring-2 ring-purple-600 dark:ring-purple-400'
-                                : 'ring-2 ring-rose-600 dark:ring-rose-400'
+                                : activeHighlight === 'Absent'
+                                  ? 'ring-2 ring-rose-600 dark:ring-rose-400'
+                                  : 'ring-2 ring-indigo-600 dark:ring-indigo-400'
                               : isSelected
                                 ? 'ring-2 ring-slate-900 dark:ring-white'
                                 : '';
@@ -267,9 +271,11 @@ export function AttendanceHeatmap({
                                 onFocus={() => setSelected(cell)}
                                 title={`${cell.date} (${cell.dayLabel}): ${statusText}`}
                                 aria-label={`${cell.date} (${cell.dayLabel}): ${statusText}`}
-                                className={`flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 lg:h-10 lg:w-10 rounded-[6px] text-[11px] lg:text-xs tabular-nums transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
+                                className={`flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 lg:h-10 lg:w-10 rounded-[6px] text-[11px] lg:text-xs tabular-nums transition-[transform,opacity,box-shadow] duration-150 ${
+                                  cell.inMonth ? 'hover:scale-110 hover:z-10 hover:shadow-sm' : ''
+                                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${getSquareClasses(
                                   cell
-                                )} ${highlightRingClass} ${isDimmed ? 'opacity-35' : ''}`}
+                                )} ${highlightRingClass} ${isDimmed ? 'opacity-30' : ''}`}
                               >
                                 {cell.inMonth ? cell.dayNum : ''}
                               </button>
@@ -320,13 +326,28 @@ export function AttendanceHeatmap({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-slate-600 dark:text-[#8b949e]">
-            {LEGEND_ITEMS.filter((item) => presentStatuses.has(item.status)).map((item) => (
-              <div key={item.status} className="inline-flex items-center gap-1.5">
-                <span className={`h-3 w-3 rounded-[2px] ${item.swatchClass}`} />
-                <span>{item.status}</span>
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center gap-1.5 text-slate-600 dark:text-[#8b949e]">
+            {LEGEND_ITEMS.filter((item) => presentStatuses.has(item.status)).map((item) => {
+              const isFilterActive = legendFilter === item.status;
+              return (
+                <button
+                  key={item.status}
+                  type="button"
+                  onClick={() =>
+                    setLegendFilter((prev) => (prev === item.status ? null : item.status))
+                  }
+                  aria-pressed={isFilterActive}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 transition-colors duration-150 ${
+                    isFilterActive
+                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold ring-1 ring-indigo-300 dark:ring-indigo-700'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                  }`}
+                >
+                  <span className={`h-3 w-3 rounded-[2px] ${item.swatchClass}`} />
+                  <span>{item.status}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

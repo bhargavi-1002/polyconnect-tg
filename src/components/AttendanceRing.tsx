@@ -56,12 +56,18 @@ export function AttendanceRing({
 
   return (
     <div
-      className="relative flex items-center justify-center shrink-0"
+      className="group relative flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-[1.03]"
       style={{ width: size, height: size }}
       role="img"
       aria-label={`Attendance ${clamped}%, status ${status.label}`}
     >
       <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="attendance-ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={status.ringStroke} />
+            <stop offset="100%" stopColor={status.ringStroke} stopOpacity="0.72" />
+          </linearGradient>
+        </defs>
         <circle
           cx="60"
           cy="60"
@@ -73,14 +79,23 @@ export function AttendanceRing({
         <circle
           cx="60"
           cy="60"
+          r={radius - 9}
+          fill="none"
+          className="stroke-slate-100 dark:stroke-slate-800/60"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+        <circle
+          cx="60"
+          cy="60"
           r={radius}
           fill="none"
-          stroke={status.ringStroke}
+          stroke="url(#attendance-ring-grad)"
           strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          style={{ filter: `drop-shadow(0 0 6px ${status.ringStroke}40)` }}
+          style={{ filter: `drop-shadow(0 0 8px ${status.ringStroke}45)` }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
