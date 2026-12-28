@@ -23,6 +23,7 @@ import {
   Eye,
   EyeOff,
   WifiOff,
+  ChevronDown,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -32,6 +33,7 @@ import { AttendanceHeatmap } from '@/components/AttendanceHeatmap';
 import { ConfettiBurst } from '@/components/ConfettiBurst';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { BunkPlanner } from '@/components/BunkPlanner';
 import type { AttendanceLookupResponse } from '@/app/api/attendance/lookup/route';
 import { calculateAttendanceEstimate } from '@/lib/attendance/calculator';
 import { ATTENDANCE_THRESHOLDS, getAttendanceStatus } from '@/lib/attendance/config';
@@ -338,6 +340,19 @@ export default function AttendancePage() {
     return '';
   }, [record, statusMeta, insight]);
 
+  const mobileActionSentence = useMemo(() => {
+    if (!record || !statusMeta) return '';
+    if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
+      return insight.canMissDays > 0
+        ? `You can miss up to ${insight.canMissDays} working ${insight.canMissDays === 1 ? 'day' : 'days'} and stay above 75%.`
+        : 'You are right at 75%. Attend the next working day to build a buffer.';
+    }
+    if (insight?.valid) {
+      return `Attend ${insight.additionalDaysNeeded} more working ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} in a row to reach 75%.`;
+    }
+    return statusMeta.label;
+  }, [record, statusMeta, insight]);
+
   async function handleShareText() {
     if (!record) return;
     const text = buildAttendanceShareText(record, { includePin: includePinInShare });
@@ -391,17 +406,17 @@ export default function AttendancePage() {
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 animate-page-enter"
+        className="flex-1 w-full max-w-[1200px] mx-auto px-4 py-4 space-y-3 md:px-6 lg:px-8 md:py-10 md:space-y-6 animate-page-enter"
       >
         <Link
           href="/"
-          className="group inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
+          className="group inline-flex min-h-[48px] md:min-h-0 items-center gap-1.5 text-sm md:text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
         >
-          <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" /> Back to Home
+          <ArrowLeft className="h-4 w-4 md:h-3.5 md:w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" /> Back to Home
         </Link>
 
         {/* PIN Lookup Card */}
-        <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 md:p-6 shadow-sm space-y-3 md:space-y-4">
           <div className="space-y-1">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               Check Your Attendance
@@ -415,7 +430,7 @@ export default function AttendancePage() {
           <form onSubmit={handleSubmit} className="space-y-3" noValidate>
             <label
               htmlFor="poly-pin"
-              className="block text-xs font-semibold text-slate-800 dark:text-slate-200"
+              className="block text-sm md:text-xs font-semibold text-slate-800 dark:text-slate-200"
             >
               Polytechnic PIN
             </label>
@@ -648,29 +663,31 @@ export default function AttendancePage() {
 
         {/* Results Dashboard (Single-Column Full-Width Stack) */}
         {record && statusMeta && !loading && (
-          <div className="space-y-6" aria-live="polite">
+          <div className="space-y-3 md:space-y-6" aria-live="polite">
             <ConfettiBurst
               active={record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct}
             />
 
-            {/* Student Info + Actions */}
-            <section className="min-w-0 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-2 flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
-                      <User className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
-                        {record.studentName || 'Polytechnic Student'}
-                      </h2>
-                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {record.pin}
-                      </p>
+            {/* 1. Compact Header with Student Name & PIN (+ Desktop Actions) */}
+            <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white md:bg-white/85 dark:bg-slate-900 md:dark:bg-slate-900/75 md:backdrop-blur-md p-4 md:p-6 shadow-sm space-y-3 md:space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+                <div className="space-y-1.5 md:space-y-2 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between md:justify-start gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="hidden md:flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">
+                        <User className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-base md:text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
+                          {record.studentName || 'Polytechnic Student'}
+                        </h2>
+                        <p className="text-sm md:text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {record.pin}
+                        </p>
+                      </div>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}
+                      className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}
                     >
                       {statusMeta.key === 'safe' ? (
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -683,7 +700,7 @@ export default function AttendancePage() {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+                  <div className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                     {(record.collegeName || record.collegeCode) && (
                       <span className="inline-flex items-center gap-1.5">
                         <Building2 className="h-3.5 w-3.5 text-indigo-700 dark:text-indigo-400" />
@@ -712,24 +729,24 @@ export default function AttendancePage() {
                     type="button"
                     onClick={() => runLookup(record.pin)}
                     disabled={loading}
-                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 active:scale-[0.98] px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all duration-150"
+                    className="flex-1 md:flex-initial inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 active:scale-[0.98] px-4 py-2 text-sm md:text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all duration-150"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-4 w-4 md:h-3.5 md:w-3.5 ${loading ? 'animate-spin' : ''}`} />
                     Refresh
                   </button>
                   <button
                     type="button"
                     onClick={() => downloadAttendancePdf(record, insight)}
-                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 active:scale-[0.98] text-white px-4 py-2 text-xs font-semibold shadow-sm hover:shadow transition-all duration-150"
+                    className="flex-1 md:flex-initial inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 active:scale-[0.98] text-white px-4 py-2 text-sm md:text-xs font-semibold shadow-sm hover:shadow transition-all duration-150"
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
                     Download PDF
                   </button>
                 </div>
               </div>
 
               {(record.lastUpdated || lastFetchedAt) && (
-                <p className="pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                <p className="hidden md:block pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                   {record.lastUpdated
                     ? `Summary Synced: ${record.lastUpdated} (daily logs may include newer dates)`
                     : ''}
@@ -739,50 +756,97 @@ export default function AttendancePage() {
               )}
             </section>
 
-            {/* Progress Ring + Day Cards */}
-            <ScrollReveal delayMs={60}>
-              <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch">
-              <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
-                <AttendanceRing percentage={record.overallPercentage} size={156} />
-                <div className="space-y-1">
-                  {verdictNote && (
-                    <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {verdictNote}
-                    </p>
-                  )}
-                  <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
-                    {verdictText}
+            {/* 2 & 3. Main Attendance Card + 4. Three Tiles */}
+            <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-3 md:gap-5 items-stretch">
+              <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 md:p-6 shadow-sm flex flex-col items-stretch md:items-center justify-center md:text-center space-y-3">
+                {/* Mobile-only main card: large %, status in words & colour, progress bar, 1 plain action sentence */}
+                <div className="md:hidden space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`text-4xl font-extrabold tracking-tight tabular-nums ${statusMeta.textClass}`}>
+                      {record.overallPercentage}%
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${statusMeta.badgeClass}`}
+                    >
+                      {statusMeta.key === 'safe' ? (
+                        <CheckCircle2 className="h-4 w-4" />
+                      ) : statusMeta.key === 'condonation' ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : (
+                        <XCircle className="h-4 w-4" />
+                      )}
+                      {statusMeta.label}
+                    </span>
+                  </div>
+
+                  <div className="relative h-3 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden="true">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-700 ease-out"
+                      style={{
+                        width: `${Math.max(0, Math.min(100, record.overallPercentage))}%`,
+                        backgroundColor: statusMeta.ringStroke,
+                      }}
+                    />
+                    <span
+                      className="absolute top-0 bottom-0 w-0.5 bg-slate-400/80 dark:bg-slate-500"
+                      style={{ left: '75%' }}
+                    />
+                  </div>
+
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                    {mobileActionSentence}
                   </p>
+                </div>
+
+                {/* Desktop-only ring & verdict (unchanged) */}
+                <div className="hidden md:flex flex-col items-center justify-center text-center space-y-3">
+                  <AttendanceRing percentage={record.overallPercentage} size={156} />
+                  <div className="space-y-1">
+                    {verdictNote && (
+                      <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {verdictNote}
+                      </p>
+                    )}
+                    <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
+                      {verdictText}
+                    </p>
+                  </div>
                 </div>
               </div>
 
               <div className="lg:col-span-7 min-w-0 flex flex-col">
-                <div className="flex-1 grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-4 items-stretch">
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                <div className="flex-1 grid grid-cols-3 md:grid-cols-[repeat(3,minmax(0,1fr))] gap-3 md:gap-4 items-stretch">
+                  <div className="order-3 md:order-1 h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 md:p-5 shadow-sm md:hover:-translate-y-0.5 md:hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-1.5 md:gap-2">
+                    <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
                       <Calendar className="h-4 w-4" />
                     </span>
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span className="md:hidden text-sm font-medium text-slate-600 dark:text-slate-300">
+                      Working
+                    </span>
+                    <span className="hidden md:inline text-xs font-medium text-slate-500 dark:text-slate-400">
                       Total Working Days
                     </span>
-                    <span className="text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                    <span className="text-2xl md:text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
                       <AnimatedNumber value={record.totalWorkingDays} />
                     </span>
                   </div>
 
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                  <div className="order-1 md:order-2 h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 md:p-5 shadow-sm md:hover:-translate-y-0.5 md:hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-1.5 md:gap-2">
+                    <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 className="h-4 w-4" />
                     </span>
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span className="md:hidden text-sm font-medium text-slate-600 dark:text-slate-300">
+                      Present
+                    </span>
+                    <span className="hidden md:inline text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Present
                     </span>
-                    <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="text-2xl md:text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                       <AnimatedNumber value={record.attendedDays} />
                     </span>
                     {record.totalWorkingDays > 0 && (
                       <div
-                        className="h-1.5 w-full max-w-[110px] rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800"
+                        className="hidden md:block h-1.5 w-full max-w-[110px] rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800"
                         aria-hidden="true"
                       >
                         <div
@@ -795,14 +859,19 @@ export default function AttendancePage() {
                     )}
                   </div>
 
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2.5">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
+                  <div
+                    className="order-2 md:order-3 h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 md:p-5 shadow-sm md:hover:-translate-y-0.5 md:hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-1.5 md:gap-2.5"
+                  >
+                    <span className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
                       <XCircle className="h-4 w-4" />
                     </span>
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span className="md:hidden text-sm font-medium text-slate-600 dark:text-slate-300">
+                      Absent
+                    </span>
+                    <span className="hidden md:inline text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Absent
                     </span>
-                    <span className="text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                    <span className="text-2xl md:text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400">
                       <AnimatedNumber value={missedDays} />
                     </span>
 
@@ -899,7 +968,6 @@ export default function AttendancePage() {
                 </div>
               </div>
               </section>
-            </ScrollReveal>
 
             {/* Calendar (Full Width) */}
             {record.daily && record.daily.length > 0 && (
@@ -972,10 +1040,10 @@ export default function AttendancePage() {
               </ScrollReveal>
             )}
 
-            {/* Subject-wise Report (only if authorized college source provides subjects) */}
+            {/* Subject-wise Report (desktop table unchanged; mobile stacked collapsible) */}
             {record.subjects && record.subjects.length > 0 && tableData && (
               <ScrollReveal delayMs={60}>
-                <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+                <section className="hidden md:block min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
                     {tableData.title}
@@ -1028,8 +1096,124 @@ export default function AttendancePage() {
                   </table>
                 </div>
                 </section>
+
+                <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                  <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    <span>{tableData.title} ({tableData.rows.length})</span>
+                    <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
+                  <div className="pt-3 space-y-2.5 border-t border-slate-100 dark:border-slate-800 mt-2">
+                    {tableData.rows.map((row) => {
+                      const rowStatus = getAttendanceStatus(row.percentage);
+                      return (
+                        <div
+                          key={row.key}
+                          className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {row.label}
+                            </p>
+                            <p className="text-slate-600 dark:text-slate-400 tabular-nums">
+                              {row.attended} / {row.conducted} present
+                            </p>
+                          </div>
+                          <span className={`font-bold tabular-nums shrink-0 ${rowStatus.textClass}`}>
+                            {row.percentage}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
               </ScrollReveal>
             )}
+
+            {/* Mobile-only: Monthly & Daily details as stacked rows in collapsible sections */}
+            {record.monthly && record.monthly.length > 0 && (
+              <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
+                  <span>Monthly Details ({record.monthly.length})</span>
+                  <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <div className="pt-3 space-y-2.5 border-t border-slate-100 dark:border-slate-800 mt-2">
+                  {record.monthly.map((m) => {
+                    const mStatus = getAttendanceStatus(m.percentage);
+                    const abs =
+                      typeof m.absentDays === 'number'
+                        ? m.absentDays
+                        : Math.max(0, m.workingDays - m.attendedDays);
+                    return (
+                      <div
+                        key={m.month}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">
+                            {m.month}
+                          </p>
+                          <p className="text-slate-600 dark:text-slate-400 tabular-nums">
+                            {m.attendedDays} present • {abs} absent • {m.workingDays} working
+                          </p>
+                        </div>
+                        <span className={`font-bold tabular-nums shrink-0 ${mStatus.textClass}`}>
+                          {m.percentage}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+
+            {record.daily && record.daily.length > 0 && (
+              <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+                <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
+                  <span>Daily Details ({record.daily.length})</span>
+                  <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <div className="pt-3 space-y-2 border-t border-slate-100 dark:border-slate-800 mt-2 max-h-80 overflow-y-auto">
+                  {[...record.daily]
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .map((d) => (
+                      <div
+                        key={d.date}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2 text-sm"
+                      >
+                        <span className="font-mono text-slate-800 dark:text-slate-200">
+                          {d.date} ({d.day})
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            d.status === 'Present'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : d.status === 'Absent'
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : d.status === 'Error'
+                                  ? 'text-purple-600 dark:text-purple-400'
+                                  : d.status === 'Half Day'
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          {d.status}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </details>
+            )}
+
+            {/* Mobile-only: What-If Estimator at the bottom, collapsed */}
+            <details className="md:hidden group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <summary className="min-h-[48px] flex items-center justify-between gap-3 cursor-pointer list-none text-sm font-semibold text-slate-900 dark:text-slate-50">
+                <span>What-If Estimator</span>
+                <ChevronDown className="h-4 w-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
+                <BunkPlanner record={record} />
+              </div>
+            </details>
           </div>
         )}
       </main>

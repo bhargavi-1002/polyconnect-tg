@@ -33,7 +33,7 @@ export function AnimatedNumber({
           observer.disconnect();
         }
       },
-      { threshold: 0.2 }
+      { threshold: 0.05, rootMargin: '300px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
