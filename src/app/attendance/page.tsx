@@ -315,13 +315,12 @@ export default function AttendancePage() {
   const verdictText = useMemo(() => {
     if (!record || !statusMeta) return '';
     if (record.overallPercentage >= ATTENDANCE_THRESHOLDS.safeMinPct && insight?.valid) {
-      if (insight.canMissDays > 0) {
-        return `Attendance meets the required 75% threshold. Up to ${insight.canMissDays} upcoming ${insight.canMissDays === 1 ? 'day' : 'days'} may be missed while remaining eligible.`;
-      }
-      return 'Attendance meets the required 75% threshold. Attending the next class is required to stay at or above 75%.';
+      return insight.canMissDays > 0
+        ? `You can bunk ${insight.canMissDays} ${insight.canMissDays === 1 ? 'day' : 'days'}`
+        : '0 days left to bunk';
     }
     if (insight?.valid) {
-      return `Attendance is below the required 75%. ${insight.additionalDaysNeeded} consecutive ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} of attendance ${insight.additionalDaysNeeded === 1 ? 'is' : 'are'} needed to reach it.`;
+      return `Need ${insight.additionalDaysNeeded} more ${insight.additionalDaysNeeded === 1 ? 'day' : 'days'} for 75%`;
     }
     return statusMeta.label;
   }, [record, statusMeta, insight]);
@@ -730,16 +729,11 @@ export default function AttendancePage() {
             {/* Progress Ring + Day Cards */}
             <ScrollReveal delayMs={60}>
               <section className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[repeat(12,minmax(0,1fr))] gap-5 items-stretch">
-              <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
+              <div className="lg:col-span-5 min-w-0 h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col items-center justify-center text-center space-y-3">
                 <AttendanceRing percentage={record.overallPercentage} size={156} />
-                <div className="space-y-1">
-                  <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-50 leading-relaxed">
-                    {verdictText}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {statusMeta.label}: {statusMeta.ruleText}
-                  </p>
-                </div>
+                <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
+                  {verdictText}
+                </p>
               </div>
 
               <div className="lg:col-span-7 min-w-0 flex flex-col">

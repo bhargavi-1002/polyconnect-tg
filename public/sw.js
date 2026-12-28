@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbtet-connect-shell-v4';
+const CACHE_NAME = 'my-attendance-shell-v5';
 const SHELL_ASSETS = [
   '/',
   '/attendance',
