@@ -48,13 +48,38 @@ export async function renderAttendanceShareImage(
   ctx.fillStyle = '#3730A3';
   ctx.fillRect(0, 0, canvas.width, 92);
 
+  // Mini progress-ring emblem
+  ctx.save();
+  ctx.fillStyle = '#1E1B4B';
+  ctx.beginPath();
+  ctx.roundRect(40, 22, 48, 48, 13);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(64, 46, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#4ADE80';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(64, 46, 14, -Math.PI / 2, Math.PI * 1.1);
+  ctx.stroke();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(58, 46);
+  ctx.lineTo(62, 50);
+  ctx.lineTo(71, 41);
+  ctx.stroke();
+  ctx.restore();
+
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 28px Inter, system-ui, sans-serif';
-  ctx.fillText('My Attendance', 44, 50);
+  ctx.fillText('My Attendance', 102, 50);
 
   ctx.fillStyle = '#C7D2FE';
   ctx.font = '500 16px Inter, system-ui, sans-serif';
-  ctx.fillText('For Telangana Polytechnic students', 44, 74);
+  ctx.fillText('For Telangana Polytechnic students', 102, 74);
 
   // Card container
   ctx.fillStyle = '#FFFFFF';
