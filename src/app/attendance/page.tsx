@@ -395,9 +395,9 @@ export default function AttendancePage() {
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
+          className="group inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors py-1"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
+          <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" /> Back to Home
         </Link>
 
         {/* PIN Lookup Card */}
@@ -712,7 +712,7 @@ export default function AttendancePage() {
                     type="button"
                     onClick={() => runLookup(record.pin)}
                     disabled={loading}
-                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 active:scale-[0.98] px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all duration-150"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                     Refresh
@@ -720,7 +720,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => downloadAttendancePdf(record, insight)}
-                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white px-4 py-2 text-xs font-semibold transition-colors"
+                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 active:scale-[0.98] text-white px-4 py-2 text-xs font-semibold shadow-sm hover:shadow transition-all duration-150"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download PDF
@@ -921,7 +921,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={handleShareText}
-                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 active:scale-[0.98] px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all duration-150"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   Share Text
@@ -929,7 +929,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={handleShareImage}
-                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-600 active:scale-[0.98] px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-all duration-150"
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
                   Share Image

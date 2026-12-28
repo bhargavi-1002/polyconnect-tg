@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       <Header />
       <main
         id="main-content"
-        className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+        className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-page-enter"
       >
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5 shadow-sm">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50">

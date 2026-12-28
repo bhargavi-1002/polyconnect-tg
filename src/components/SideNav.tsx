@@ -59,7 +59,7 @@ export function SideNav() {
           <Link
             href="/"
             aria-label="My Attendance Home"
-            className="flex h-12 w-12 items-center justify-center rounded-xl shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            className="flex h-12 w-12 items-center justify-center rounded-xl shadow-sm hover:scale-105 active:scale-95 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
             <BrandLogo className="h-11 w-11" />
           </Link>
@@ -99,9 +99,9 @@ export function SideNav() {
         <div className="space-y-7">
           <Link
             href="/"
-            className="flex items-center gap-3 min-h-[48px] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            className="group flex items-center gap-3 min-h-[48px] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
-            <BrandLogo className="h-10 w-10 shrink-0 shadow-sm rounded-xl" />
+            <BrandLogo className="h-10 w-10 shrink-0 shadow-sm rounded-xl group-hover:scale-105 transition-transform duration-200" />
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 My Attendance

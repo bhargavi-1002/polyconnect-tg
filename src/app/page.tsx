@@ -75,27 +75,37 @@ export default function HomePage() {
         />
 
         {/* Hero with Glowing PIN Input */}
-        <section className="relative text-center max-w-2xl mx-auto space-y-3 animate-page-enter">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm pl-1.5 pr-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+        <section className="relative text-center max-w-2xl mx-auto space-y-3">
+          <div
+            className="animate-reveal animate-float-subtle inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm pl-1.5 pr-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 shadow-xs"
+            style={{ animationDelay: '0ms' }}
+          >
             <BrandLogo className="h-5 w-5 rounded-md shrink-0" />
             <span>For Telangana Polytechnic students</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]">
+          <h1
+            className="animate-reveal text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]"
+            style={{ animationDelay: '70ms' }}
+          >
             Know Your Attendance{' '}
             <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-400 bg-clip-text text-transparent">
               in Seconds.
             </span>
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
+          <p
+            className="animate-reveal text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed"
+            style={{ animationDelay: '130ms' }}
+          >
             Check your Telangana Polytechnic attendance, see if you are on track for exams, and
             find out how many classes you can miss or need to attend.
           </p>
 
           <form
             onSubmit={handleHeroSubmit}
-            className="max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 shadow-sm transition-shadow focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
+            style={{ animationDelay: '190ms' }}
+            className="animate-reveal max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 shadow-sm hover:shadow-md transition-all duration-200 focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
           >
             <label htmlFor="home-pin-input" className="sr-only">
               Polytechnic PIN
@@ -193,7 +203,7 @@ export default function HomePage() {
           <section
             id="about"
             aria-label="Privacy"
-            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+            className="max-w-3xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs hover:shadow-sm transition-shadow duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
           >
             <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
               <ShieldCheck className="h-4 w-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
@@ -201,9 +211,10 @@ export default function HomePage() {
             </div>
             <Link
               href="/privacy"
-              className="font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
+              className="group inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 hover:underline shrink-0"
             >
-              Privacy Policy →
+              <span>Privacy Policy</span>
+              <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">→</span>
             </Link>
           </section>
         </ScrollReveal>
