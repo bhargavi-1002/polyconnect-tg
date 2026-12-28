@@ -794,8 +794,15 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Detailed Report: Compact cards on mobile (<768px), Full Table + Chart on tablet/desktop */}
-            {tableData && (
+            {/* Student Attendance Summary (Animated Grouped Bar Chart) */}
+            {record.monthly && record.monthly.length > 0 && (
+              <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
+                <MonthlyChart key={record.pin} data={record.monthly} />
+              </div>
+            )}
+
+            {/* Subject-wise Report (only if authorized college source provides subjects) */}
+            {record.subjects && record.subjects.length > 0 && tableData && (
               <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
@@ -806,113 +813,47 @@ export default function AttendancePage() {
                   </p>
                 </div>
 
-                {/* Compact Mobile Cards (< md) */}
-                <div className="md:hidden space-y-3">
-                  {tableData.rows.map((row) => {
-                    const rowStatus = getAttendanceStatus(row.percentage);
-                    const barWidth = Math.max(0, Math.min(100, row.percentage));
-                    return (
-                      <div
-                        key={row.key}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {row.label}
-                          </span>
-                          <span className={`text-sm font-bold tabular-nums ${rowStatus.textClass}`}>
-                            {row.percentage}%
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${rowStatus.barClass}`}
-                            style={{ width: `${barWidth}%` }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                          <span>Present: {row.attended}</span>
-                          <span>Absent: {row.missed}</span>
-                          <span>Total: {row.conducted}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Full Chart + Table on Tablet & Desktop (md+) */}
-                <div className="hidden md:block space-y-5">
-                  {tableData.mode === 'monthly' && record.monthly && (
-                    <MonthlyChart data={record.monthly} />
-                  )}
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-                        <tr>
-                          <th className="py-3 px-4 font-semibold">{tableData.colHeader}</th>
-                          <th className="py-3 px-4 font-semibold text-right">Conducted</th>
-                          <th className="py-3 px-4 font-semibold text-right">Present</th>
-                          <th className="py-3 px-4 font-semibold text-right">Absent</th>
-                          <th className="py-3 px-4 font-semibold text-right">Attendance</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                        {tableData.rows.map((row) => {
-                          const rowStatus = getAttendanceStatus(row.percentage);
-                          const barWidth = Math.max(0, Math.min(100, row.percentage));
-                          return (
-                            <tr
-                              key={row.key}
-                              className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">{tableData.colHeader}</th>
+                        <th className="py-3 px-4 font-semibold text-right">Conducted</th>
+                        <th className="py-3 px-4 font-semibold text-right">Present</th>
+                        <th className="py-3 px-4 font-semibold text-right">Absent</th>
+                        <th className="py-3 px-4 font-semibold text-right">Attendance</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {tableData.rows.map((row) => {
+                        const rowStatus = getAttendanceStatus(row.percentage);
+                        return (
+                          <tr
+                            key={row.key}
+                            className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                          >
+                            <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">
+                              {row.label}
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums text-slate-900 dark:text-slate-100">
+                              {row.conducted}
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
+                              {row.attended}
+                            </td>
+                            <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
+                              {row.missed}
+                            </td>
+                            <td
+                              className={`py-3 px-4 text-right tabular-nums font-bold ${rowStatus.textClass}`}
                             >
-                              <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">
-                                <div className="space-y-1.5">
-                                  <span>{row.label}</span>
-                                  <div className="h-1.5 w-full max-w-[160px] rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                    <div
-                                      className={`h-full rounded-full ${rowStatus.barClass}`}
-                                      style={{ width: `${barWidth}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums text-slate-900 dark:text-slate-100">
-                                {row.conducted}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
-                                {row.attended}
-                              </td>
-                              <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
-                                {row.missed}
-                              </td>
-                              <td
-                                className={`py-3 px-4 text-right tabular-nums font-bold ${rowStatus.textClass}`}
-                              >
-                                {row.percentage}%
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                      <tfoot className="bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 font-bold text-slate-900 dark:text-slate-50">
-                        <tr>
-                          <td className="py-3 px-4">Total (Weighted)</td>
-                          <td className="py-3 px-4 text-right tabular-nums">
-                            {tableData.totalConducted}
-                          </td>
-                          <td className="py-3 px-4 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
-                            {tableData.totalAttended}
-                          </td>
-                          <td className="py-3 px-4 text-right tabular-nums text-rose-600 dark:text-rose-400">
-                            {tableData.totalMissed}
-                          </td>
-                          <td className="py-3 px-4 text-right tabular-nums text-indigo-700 dark:text-indigo-400">
-                            {tableData.weightedPercentage}%
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
+                              {row.percentage}%
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </section>
             )}

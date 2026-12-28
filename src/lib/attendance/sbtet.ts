@@ -9,6 +9,9 @@ export interface MonthlyAttendanceItem {
   month: string;
   workingDays: number;
   attendedDays: number;
+  absentDays?: number;
+  halfPresentDays?: number;
+  errorDays?: number;
   percentage: number;
 }
 
@@ -161,7 +164,15 @@ export function mapSbtetToAttendanceRecord(
   const table1 = Array.isArray(payload.Table1) ? payload.Table1 : [];
   const monthBuckets = new Map<
     string,
-    { label: string; sortKey: number; workingDays: number; attendedDays: number }
+    {
+      label: string;
+      sortKey: number;
+      workingDays: number;
+      attendedDays: number;
+      absentDays: number;
+      halfPresentDays: number;
+      errorDays: number;
+    }
   >();
   const daily: DailyAttendanceItem[] = [];
 
@@ -169,9 +180,13 @@ export function mapSbtetToAttendanceRecord(
     const statusCode = (row.Status ?? '').trim().toUpperCase();
     const isPresent = statusCode === 'P';
     const isAbsent = statusCode === 'A';
+    const isHalf = statusCode === 'HD' || statusCode === 'HALF';
     const isHoliday = statusCode === 'H';
+    const isWeekend = statusCode === 'W';
+    const isNoRecord = statusCode === '-' || statusCode === '';
+    const isError = !isPresent && !isAbsent && !isHalf && !isHoliday && !isWeekend && !isNoRecord;
 
-    if ((isPresent || isAbsent) && row.AttendanceMonth && row.yr && row.mnt) {
+    if (row.AttendanceMonth && row.yr && row.mnt) {
       const key = `${row.yr}-${String(row.mnt).padStart(2, '0')}`;
       const label = `${row.AttendanceMonth.slice(0, 3)} ${row.yr}`;
       const bucket = monthBuckets.get(key) ?? {
@@ -179,9 +194,17 @@ export function mapSbtetToAttendanceRecord(
         sortKey: Number(row.yr) * 100 + Number(row.mnt),
         workingDays: 0,
         attendedDays: 0,
+        absentDays: 0,
+        halfPresentDays: 0,
+        errorDays: 0,
       };
-      bucket.workingDays += 1;
+      if (isPresent || isAbsent || isHalf) {
+        bucket.workingDays += 1;
+      }
       if (isPresent) bucket.attendedDays += 1;
+      if (isAbsent) bucket.absentDays += 1;
+      if (isHalf) bucket.halfPresentDays += 1;
+      if (isError) bucket.errorDays += 1;
       monthBuckets.set(key, bucket);
     }
 
@@ -201,6 +224,9 @@ export function mapSbtetToAttendanceRecord(
       month: m.label,
       workingDays: m.workingDays,
       attendedDays: m.attendedDays,
+      absentDays: m.absentDays,
+      halfPresentDays: m.halfPresentDays,
+      errorDays: m.errorDays,
       percentage: m.workingDays > 0 ? roundTwo((m.attendedDays / m.workingDays) * 100) : 0,
     }));
 
