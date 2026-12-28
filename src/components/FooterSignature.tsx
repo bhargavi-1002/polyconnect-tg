@@ -115,9 +115,12 @@ export function FooterSignature() {
       </span>
       <span
         aria-hidden="true"
-        className="inline-block bg-[#0b0f14] text-[#4ade80] rounded-md px-2 py-0.5 w-[10.5ch] text-left whitespace-nowrap"
+        className="inline-block bg-[#0b0f14] border border-indigo-500/35 shadow-[0_0_12px_rgba(99,102,241,0.22)] rounded-md px-2.5 py-0.5 w-[11ch] text-left whitespace-nowrap font-semibold"
       >
-        {displayText}_
+        <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-transparent">
+          {displayText}
+        </span>
+        <span className="text-cyan-400">_</span>
       </span>
     </p>
   );
