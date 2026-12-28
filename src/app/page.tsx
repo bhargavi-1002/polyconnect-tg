@@ -145,7 +145,7 @@ export default function HomePage() {
                 const Icon = item.icon;
                 return (
                   <ScrollReveal key={item.title} delayMs={idx * 90} className="h-full">
-                    <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex items-start md:flex-col md:items-center md:text-center gap-3">
+                    <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex items-start md:flex-col md:items-center md:text-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
                         <Icon className="h-4 w-4" />
                       </span>
