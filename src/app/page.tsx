@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Search, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import {
@@ -14,21 +14,18 @@ import {
 
 const STEPS = [
   {
-    step: '1',
-    title: 'Enter your PIN',
-    desc: 'Type your Polytechnic PIN (like 24001-CS-001). We format it automatically.',
+    title: 'Enter PIN',
+    desc: 'Type your Polytechnic PIN.',
     icon: ClipboardCheck,
   },
   {
-    step: '2',
-    title: 'See your status',
-    desc: 'Get a clear Safe, Condonation, or Shortage verdict in under 10 seconds.',
-    icon: Sparkles,
+    title: 'Track',
+    desc: 'Tap Track Attendance.',
+    icon: Search,
   },
   {
-    step: '3',
-    title: 'Plan ahead',
-    desc: 'Know how many classes you can miss or need to attend to stay at 75%.',
+    title: 'See result',
+    desc: 'Check your percentage and status.',
     icon: CheckCircle2,
   },
 ];
@@ -132,29 +129,39 @@ export default function HomePage() {
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 text-center">
             How it works
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {STEPS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.step}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-2.5"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
-                      {item.step}
+          <div className="relative">
+            {/* Thin connecting line: vertical on phones, horizontal on desktop */}
+            <div
+              aria-hidden="true"
+              className="md:hidden absolute top-6 bottom-6 left-7 w-px bg-slate-200 dark:bg-slate-800 pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="hidden md:block absolute top-1/2 left-12 right-12 h-px bg-slate-200 dark:bg-slate-800 -translate-y-1/2 pointer-events-none"
+            />
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+              {STEPS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex items-start md:flex-col md:items-center md:text-center gap-3"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                      <Icon className="h-4 w-4" />
                     </span>
-                    <Icon className="h-4 w-4 text-indigo-700 dark:text-indigo-400" />
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                      {item.title}
-                    </h3>
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        {item.desc}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </section>
 

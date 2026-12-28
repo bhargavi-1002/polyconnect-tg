@@ -926,7 +926,7 @@ export default function AttendancePage() {
             {/* Student Attendance Summary (Full Width, after Share) */}
             {record.monthly && record.monthly.length > 0 && (
               <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
-                <MonthlyChart key={record.pin} data={record.monthly} />
+                <MonthlyChart key={record.pin} data={record.monthly} daily={record.daily} />
               </div>
             )}
 

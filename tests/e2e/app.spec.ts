@@ -276,8 +276,20 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
 
     const summaryChart = page.getByRole('region', { name: 'Student Attendance Summary' });
     await expect(summaryChart).toBeVisible();
-    await summaryChart.getByRole('button', { name: /Nov 2026:/ }).click();
-    await expect(summaryChart.getByText('Working Days:')).toBeVisible();
+    await expect(summaryChart.getByRole('tab', { name: 'Bars' })).toBeVisible();
+    await expect(summaryChart.getByRole('tab', { name: 'Donut' })).toBeVisible();
+    await expect(summaryChart.getByRole('tab', { name: 'Trend' })).toBeVisible();
+    await expect(summaryChart.getByRole('button', { name: 'Save chart' })).toBeVisible();
+
+    // Switch views and drill into Dec 2026
+    await summaryChart.getByRole('tab', { name: 'Donut' }).click();
+    await summaryChart.getByRole('tab', { name: 'Trend' }).click();
+    await summaryChart.getByRole('tab', { name: 'Bars' }).click();
+    await summaryChart.getByRole('button', { name: 'Dec 2026', exact: true }).click();
+    await expect(summaryChart.getByText('Dec 2026 breakdown')).toBeVisible();
+    await expect(summaryChart.getByText('2026-12-18', { exact: true })).toBeVisible();
+    await summaryChart.getByRole('button', { name: 'Back' }).click();
+    await expect(summaryChart.getByRole('tab', { name: 'Bars' })).toBeVisible();
 
     // Tap/click a square to verify interactive detail readout
     await calendar.getByRole('button', { name: '2026-12-18 (Fri): Absent' }).click();
