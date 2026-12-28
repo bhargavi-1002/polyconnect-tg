@@ -780,7 +780,7 @@ export default function AttendancePage() {
                 {/* Mobile-only main card: large %, status in words & colour, progress bar, 1 plain action sentence */}
                 <div className="md:hidden space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`text-4xl font-extrabold tracking-tight tabular-nums ${statusMeta.textClass}`}>
+                    <span className="text-4xl font-extrabold tracking-tight tabular-nums text-black dark:text-white">
                       {record.overallPercentage}%
                     </span>
                     <span
