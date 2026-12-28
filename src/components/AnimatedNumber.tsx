@@ -4,25 +4,26 @@ import { useEffect, useRef, useState } from 'react';
 
 export function AnimatedNumber({
   value,
-  durationMs = 480,
+  durationMs = 850,
 }: {
   value: number;
   durationMs?: number;
 }) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [reducedMotion] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    }
-    return false;
-  });
-  const [display, setDisplay] = useState(() => (reducedMotion ? value : 0));
-  const [hasEntered, setHasEntered] = useState(() => reducedMotion);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [display, setDisplay] = useState(0);
+  const [hasEntered, setHasEntered] = useState(false);
 
   useEffect(() => {
-    if (hasEntered || reducedMotion) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync client-only media query after hydration
+      setReducedMotion(true);
+      setHasEntered(true);
+      return;
+    }
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
+      setHasEntered(true);
       return;
     }
     const observer = new IntersectionObserver(
@@ -36,7 +37,7 @@ export function AnimatedNumber({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasEntered, reducedMotion]);
+  }, []);
 
   useEffect(() => {
     if (reducedMotion || !hasEntered) {

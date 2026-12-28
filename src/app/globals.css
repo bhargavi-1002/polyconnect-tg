@@ -73,20 +73,20 @@ body {
 }
 
 .animate-aurora {
-  animation: aurora-drift 16s ease-in-out infinite;
+  animation: aurora-drift 22s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-reveal {
-  animation: fade-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-slide-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-page-enter {
-  animation: page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: page-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-float-subtle {
-  animation: float-subtle 5s ease-in-out infinite;
+  animation: float-subtle 7s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

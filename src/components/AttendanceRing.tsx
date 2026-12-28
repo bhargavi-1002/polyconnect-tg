@@ -30,7 +30,7 @@ export function AttendanceRing({
     }
 
     let rafId = 0;
-    const duration = 550;
+    const duration = 950;
     const start = performance.now();
 
     function tick(now: number) {

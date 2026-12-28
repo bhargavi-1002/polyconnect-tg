@@ -86,7 +86,7 @@ export default function HomePage() {
 
           <h1
             className="animate-reveal text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.15]"
-            style={{ animationDelay: '70ms' }}
+            style={{ animationDelay: '140ms' }}
           >
             Know Your Attendance{' '}
             <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-400 bg-clip-text text-transparent">
@@ -96,7 +96,7 @@ export default function HomePage() {
 
           <p
             className="animate-reveal text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed"
-            style={{ animationDelay: '130ms' }}
+            style={{ animationDelay: '260ms' }}
           >
             Check your Telangana Polytechnic attendance, see if you are on track for exams, and
             find out how many classes you can miss or need to attend.
@@ -104,7 +104,7 @@ export default function HomePage() {
 
           <form
             onSubmit={handleHeroSubmit}
-            style={{ animationDelay: '190ms' }}
+            style={{ animationDelay: '380ms' }}
             className="animate-reveal max-w-xl mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/75 backdrop-blur-md p-2.5 sm:p-3 shadow-sm hover:shadow-md transition-all duration-200 focus-within:shadow-[0_0_28px_rgba(99,102,241,0.28)] focus-within:border-indigo-500"
           >
             <label htmlFor="home-pin-input" className="sr-only">
@@ -173,7 +173,7 @@ export default function HomePage() {
                   }
                 };
                 return (
-                  <ScrollReveal key={item.title} delayMs={idx * 90} className="h-full">
+                  <ScrollReveal key={item.title} delayMs={idx * 160} className="h-full">
                     <button
                       type="button"
                       onClick={handleStepClick}

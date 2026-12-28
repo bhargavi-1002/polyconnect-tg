@@ -13,23 +13,19 @@ export function ScrollReveal({
   delayMs?: number;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [reducedMotion] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    }
-    return false;
-  });
-  const [visible, setVisible] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    }
-    return false;
-  });
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (visible || reducedMotion) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync client-only media query after hydration
+      setReducedMotion(true);
+      setVisible(true);
+      return;
+    }
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
       return;
     }
 
@@ -45,7 +41,7 @@ export function ScrollReveal({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible, reducedMotion]);
+  }, []);
 
   return (
     <div
@@ -62,7 +58,7 @@ export function ScrollReveal({
         'min-w-0',
         reducedMotion
           ? 'opacity-100 translate-y-0'
-          : 'transition-[opacity,transform] duration-500 will-change-[opacity,transform]',
+          : 'transition-[opacity,transform] duration-800 will-change-[opacity,transform]',
         !reducedMotion &&
           (visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'),
         className
