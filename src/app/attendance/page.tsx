@@ -41,6 +41,7 @@ import {
 } from '@/lib/attendance/pin';
 import { downloadAttendancePdf } from '@/lib/attendance/pdf';
 import { buildAttendanceShareText, renderAttendanceShareImage } from '@/lib/attendance/share';
+import { getSummaryMonthlyNote } from '@/lib/attendance/sbtet';
 
 const CLIENT_CACHE_TTL_MS = 60_000;
 
@@ -794,10 +795,15 @@ export default function AttendancePage() {
               </div>
             </section>
 
-            {/* Student Attendance Summary (Animated Grouped Bar Chart) */}
+            {/* Student Attendance Summary (Animated Capsule Bar Chart) */}
             {record.monthly && record.monthly.length > 0 && (
               <div className="animate-reveal" style={{ animationDelay: '180ms' }}>
-                <MonthlyChart key={record.pin} data={record.monthly} />
+                <MonthlyChart
+                  key={record.pin}
+                  data={record.monthly}
+                  overallPercentage={record.overallPercentage}
+                  note={getSummaryMonthlyNote(record)}
+                />
               </div>
             )}
 

@@ -175,8 +175,17 @@ export function mapSbtetToAttendanceRecord(
     }
   >();
   const daily: DailyAttendanceItem[] = [];
+  const seenDates = new Set<string>();
 
   for (const row of table1) {
+    const ymd = row.Date ? formatDateYmd(row.Date) : '';
+    if (ymd) {
+      if (seenDates.has(ymd)) {
+        continue;
+      }
+      seenDates.add(ymd);
+    }
+
     const statusCode = (row.Status ?? '').trim().toUpperCase();
     const isPresent = statusCode === 'P';
     const isAbsent = statusCode === 'A';
@@ -198,18 +207,22 @@ export function mapSbtetToAttendanceRecord(
         halfPresentDays: 0,
         errorDays: 0,
       };
-      if (isPresent || isAbsent || isHalf) {
+      if (isPresent) {
         bucket.workingDays += 1;
+        bucket.attendedDays += 1;
+      } else if (isAbsent) {
+        bucket.workingDays += 1;
+        bucket.absentDays += 1;
+      } else if (isHalf) {
+        bucket.workingDays += 1;
+        bucket.halfPresentDays += 1;
+      } else if (isError) {
+        bucket.errorDays += 1;
       }
-      if (isPresent) bucket.attendedDays += 1;
-      if (isAbsent) bucket.absentDays += 1;
-      if (isHalf) bucket.halfPresentDays += 1;
-      if (isError) bucket.errorDays += 1;
       monthBuckets.set(key, bucket);
     }
 
-    if (row.Date && (isPresent || isAbsent || isHoliday)) {
-      const ymd = formatDateYmd(row.Date);
+    if (ymd && (isPresent || isAbsent || isHoliday)) {
       daily.push({
         date: ymd,
         day: formatWeekday(ymd),
@@ -219,6 +232,7 @@ export function mapSbtetToAttendanceRecord(
   }
 
   const monthly: MonthlyAttendanceItem[] = Array.from(monthBuckets.values())
+    .filter((m) => m.workingDays > 0 || m.errorDays > 0)
     .sort((a, b) => a.sortKey - b.sortKey)
     .map((m) => ({
       month: m.label,
@@ -343,4 +357,14 @@ export async function fetchLiveSbtetAttendance(
         'Could not reach the SBTET Telangana portal right now (timeout or network error). You can retry or use the manual Attendance Calculator below.',
     };
   }
+}
+
+export function getSummaryMonthlyNote(record: AttendanceRecord): string | null {
+  if (!record.monthly || record.monthly.length === 0) return null;
+  const sumWorking = record.monthly.reduce((acc, m) => acc + m.workingDays, 0);
+  const sumPresent = record.monthly.reduce((acc, m) => acc + m.attendedDays, 0);
+  if (sumWorking !== record.totalWorkingDays || sumPresent !== record.attendedDays) {
+    return `Note: SBTET summary reports ${record.attendedDays} present / ${record.totalWorkingDays} working days, while daily logs sum to ${sumPresent} / ${sumWorking} days. Both are shown as reported.`;
+  }
+  return null;
 }
