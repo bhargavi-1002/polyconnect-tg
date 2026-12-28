@@ -53,7 +53,7 @@ export function SideNav() {
       {/* Tablet Side Navigation Rail (768px - 1023px) */}
       <aside
         aria-label="Tablet Navigation"
-        className="hidden md:flex lg:hidden flex-col items-center justify-between w-20 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-2 sticky top-0 h-screen"
+        className="hidden md:flex lg:hidden flex-col items-center justify-between w-20 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-2 fixed top-0 left-0 h-[100dvh] z-30"
       >
         <div className="flex flex-col items-center gap-6 w-full">
           <Link
@@ -94,7 +94,7 @@ export function SideNav() {
       {/* Desktop Sidebar (1024px+) */}
       <aside
         aria-label="Desktop Navigation"
-        className="hidden lg:flex flex-col justify-between w-60 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sticky top-0 h-screen"
+        className="hidden lg:flex flex-col justify-between w-60 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 fixed top-0 left-0 h-[100dvh] z-30"
       >
         <div className="space-y-7">
           <Link

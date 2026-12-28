@@ -57,9 +57,11 @@ export default function RootLayout({
           >
             Skip to main content
           </a>
-          <div className="min-h-screen flex flex-col md:flex-row">
+          <div className="min-h-screen flex flex-col">
             <SideNav />
-            <div className="flex-1 min-w-0 flex flex-col animate-page-enter">{children}</div>
+            <div className="flex-1 min-w-0 w-full md:pl-20 lg:pl-60 flex flex-col">
+              {children}
+            </div>
           </div>
           <BottomNav />
         </ThemeProvider>

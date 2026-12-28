@@ -326,3 +326,72 @@ test('Attendance Calendar Heatmap renders at 320, 768, 1440px and hides when dai
   await expect(page.getByText('TEST STUDENT')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Attendance Calendar Heatmap' })).toHaveCount(0);
 });
+
+test('Fixed sidebar and non-clipped right content while scrolling at 390px, 900px, and 1440px', async ({
+  page,
+}) => {
+  await page.route('**/api/attendance/lookup', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(buildFakeFoundPayload()),
+    });
+  });
+
+  for (const width of [390, 900, 1440]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/attendance', { waitUntil: 'networkidle' });
+    await page.locator('#poly-pin').click();
+    await page.locator('#poly-pin').fill(FAKE_PIN);
+    await expect(page.locator('#poly-pin')).toHaveValue(FAKE_PIN);
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('TEST STUDENT')).toBeVisible();
+
+    await page.evaluate(() => window.scrollTo(0, 450));
+    await page.waitForTimeout(100);
+
+    const layout = await page.evaluate(() => {
+      const doc = document.documentElement;
+      const main = document.querySelector('main');
+      const sideRail = document.querySelector('aside[aria-label="Tablet Navigation"]');
+      const sideBar = document.querySelector('aside[aria-label="Desktop Navigation"]');
+      const bottomNav = document.querySelector('nav[aria-label="Mobile Bottom Navigation"]');
+
+      const activeSide =
+        sideRail && getComputedStyle(sideRail).display !== 'none'
+          ? sideRail
+          : sideBar && getComputedStyle(sideBar).display !== 'none'
+            ? sideBar
+            : null;
+
+      const sideRect = activeSide ? activeSide.getBoundingClientRect() : null;
+      const mainRect = main ? main.getBoundingClientRect() : null;
+      const sections = Array.from(document.querySelectorAll('main > section, main section'));
+      const clippedRight = sections.some((el) => el.getBoundingClientRect().right > doc.clientWidth + 1);
+
+      return {
+        scrollWidth: doc.scrollWidth,
+        clientWidth: doc.clientWidth,
+        sideTop: sideRect ? sideRect.top : null,
+        sideHeight: sideRect ? sideRect.height : null,
+        sideRight: sideRect ? sideRect.right : null,
+        mainLeft: mainRect ? mainRect.left : null,
+        clippedRight,
+        bottomNavVisible:
+          bottomNav ? getComputedStyle(bottomNav).display !== 'none' : false,
+      };
+    });
+
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+    expect(layout.clippedRight).toBe(false);
+
+    if (width === 390) {
+      expect(layout.bottomNavVisible).toBe(true);
+      expect(layout.sideTop).toBeNull();
+    } else {
+      expect(layout.sideTop).toBe(0);
+      expect(layout.sideHeight).toBeGreaterThanOrEqual(699);
+      expect(layout.mainLeft!).toBeGreaterThanOrEqual(layout.sideRight! - 1);
+    }
+  }
+});
