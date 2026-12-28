@@ -758,7 +758,10 @@ export default function AttendancePage() {
 
               <div className="lg:col-span-7 min-w-0 flex flex-col">
                 <div className="flex-1 grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-4 items-stretch">
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex flex-col items-center justify-center text-center gap-2">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                      <Calendar className="h-4 w-4" />
+                    </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Total Working Days
                     </span>
@@ -767,16 +770,35 @@ export default function AttendancePage() {
                     </span>
                   </div>
 
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex flex-col items-center justify-center text-center gap-2">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Present
                     </span>
                     <span className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                       <AnimatedNumber value={record.attendedDays} />
                     </span>
+                    {record.totalWorkingDays > 0 && (
+                      <div
+                        className="h-1.5 w-full max-w-[110px] rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out"
+                          style={{
+                            width: `${Math.min(100, Math.round((record.attendedDays / record.totalWorkingDays) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex flex-col items-center justify-center text-center gap-2.5">
+                  <div className="h-full min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow,border-color] duration-200 flex flex-col items-center justify-center text-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
+                      <XCircle className="h-4 w-4" />
+                    </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Days Absent
                     </span>
@@ -941,7 +963,12 @@ export default function AttendancePage() {
             {/* Student Attendance Summary (Full Width, after Share) */}
             {record.monthly && record.monthly.length > 0 && (
               <ScrollReveal delayMs={60}>
-                <MonthlyChart key={record.pin} data={record.monthly} daily={record.daily} />
+                <MonthlyChart
+                  key={record.pin}
+                  data={record.monthly}
+                  daily={record.daily}
+                  overallPercentage={record.overallPercentage}
+                />
               </ScrollReveal>
             )}
 
