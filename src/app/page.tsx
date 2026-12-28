@@ -65,7 +65,7 @@ export default function HomePage() {
 
       <main
         id="main-content"
-        className="relative flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 overflow-hidden"
+        className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7 overflow-hidden"
       >
         {/* Slowly moving ambient aurora gradient */}
         <div
@@ -74,9 +74,9 @@ export default function HomePage() {
         />
 
         {/* Hero with Glowing PIN Input */}
-        <section className="relative text-center max-w-2xl mx-auto space-y-5">
+        <section className="relative text-center max-w-2xl mx-auto space-y-5 animate-page-enter">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/60 backdrop-blur-sm px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
             SBTET Telangana Attendance Companion
           </div>
 
@@ -143,10 +143,32 @@ export default function HomePage() {
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
               {STEPS.map((item, idx) => {
                 const Icon = item.icon;
+                const handleStepClick = () => {
+                  if (idx === 0) {
+                    const input = document.getElementById('home-pin-input') as HTMLInputElement | null;
+                    input?.focus();
+                    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  } else if (idx === 1) {
+                    if (pin.trim()) {
+                      window.sessionStorage.setItem(PENDING_PIN_SESSION_KEY, pin.trim().toUpperCase());
+                      router.push('/attendance');
+                    } else {
+                      const input = document.getElementById('home-pin-input') as HTMLInputElement | null;
+                      input?.focus();
+                      input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  } else {
+                    router.push('/attendance');
+                  }
+                };
                 return (
                   <ScrollReveal key={item.title} delayMs={idx * 90} className="h-full">
-                    <div className="h-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex items-start md:flex-col md:items-center md:text-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                    <button
+                      type="button"
+                      onClick={handleStepClick}
+                      className="group w-full h-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-400/60 dark:hover:border-indigo-500/50 active:scale-[0.99] transition-all duration-200 flex items-start md:flex-col md:items-center md:text-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 group-hover:scale-110 transition-transform duration-200">
                         <Icon className="h-4 w-4" />
                       </span>
                       <div className="space-y-1">
@@ -157,7 +179,7 @@ export default function HomePage() {
                           {item.desc}
                         </p>
                       </div>
-                    </div>
+                    </button>
                   </ScrollReveal>
                 );
               })}

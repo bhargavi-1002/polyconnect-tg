@@ -379,7 +379,7 @@ export default function AttendancePage() {
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6"
+        className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 animate-page-enter"
       >
         <Link
           href="/"
@@ -830,7 +830,7 @@ export default function AttendancePage() {
                             </div>
 
                             {absentFilter && (
-                              <div className="pt-1 space-y-1.5 text-xs border-t border-slate-100 dark:border-slate-800">
+                              <div className="animate-reveal pt-1 space-y-1.5 text-xs border-t border-slate-100 dark:border-slate-800">
                                 {absentFilter === 'Error' && (
                                   <p className="text-purple-700 dark:text-purple-300 leading-relaxed">
                                     Recorded as an error and counted as absent in SBTET&apos;s summary. Please check with your college.
@@ -933,7 +933,8 @@ export default function AttendancePage() {
 
             {/* Subject-wise Report (only if authorized college source provides subjects) */}
             {record.subjects && record.subjects.length > 0 && tableData && (
-              <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+              <ScrollReveal delayMs={60}>
+                <section className="min-w-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
                 <div className="space-y-1">
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">
                     {tableData.title}
@@ -985,7 +986,8 @@ export default function AttendancePage() {
                     </tbody>
                   </table>
                 </div>
-              </section>
+                </section>
+              </ScrollReveal>
             )}
           </div>
         )}
